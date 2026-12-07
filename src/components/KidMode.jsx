@@ -131,13 +131,14 @@ function FamilyGoal({ state }) {
   );
 }
 
-function Picker({ kid, days, update, onClose, phase, holiday, today }) {
+function Picker({ kid, days, update, onClose, phase, holiday, today, unlockNote }) {
   const patch = (p) => update('kids', (ks) => ks.map((k) => (k.id === kid.id ? { ...k, ...p } : k)));
   const current = kidAvatar(kid, holiday, today);
   const holidayBuddy = current !== (kid.avatar || '🙂');
   return (
     <div className="km-sheet" role="dialog" aria-label="Pick your look">
       <div className="km-sheet-head"><h2>Pick your buddy</h2><button className="km-close" onClick={onClose} aria-label="Close">✕</button></div>
+      {unlockNote && <p className="km-unlock">{unlockNote}</p>}
       {/* Holiday buddies are open to everyone during the holiday, and go back to the usual buddy when it's over. */}
       {holiday && (
         <>
@@ -349,7 +350,7 @@ function GoalBar({ state, kid, available, onShop }) {
   );
 }
 
-function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras }) {
+function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras, focus }) {
   const [focusId, setFocusId] = useState(null);
   const [float, setFloat] = useState(null); // "+2 ⭐" bubble
   const doneBtn = useRef(null);
@@ -383,21 +384,7 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
     play('step', muted);
   }
 
-  return (
-    <>
-      <div className="km-progress">
-        <div className="km-track">
-          <span className="km-rocket" style={{ left: `calc(${due.length ? (done.length / due.length) * 100 : 0}% - 18px)` }}>🚀</span>
-        </div>
-        <span className="km-count">{done.length} of {due.length}</span>
-      </div>
-
-      {float && <span key={float.id} className="km-float" onAnimationEnd={() => setFloat(null)}>{float.text}</span>}
-
-      {/* Sideways on a tablet: the chore card on the left, everything else on the right. Upright, the wrappers vanish. */}
-      <div className="km-cols">
-      <div className="km-col-main">
-      {!current ? (
+  const card = !current ? (
         <div className="km-card km-alldone">
           <div className="km-big-emoji">🏆</div>
           <h2>All done!</h2>
@@ -434,7 +421,54 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
             <button ref={doneBtn} type="button" className="km-done" onClick={() => finish(current)}>✓ I did it!</button>
           )}
         </div>
-      )}
+      );
+
+  return (
+    <>
+      <div className="km-progress">
+        <div className="km-track">
+          <span className="km-rocket" style={{ left: `calc(${due.length ? (done.length / due.length) * 100 : 0}% - 18px)` }}>🚀</span>
+        </div>
+        <span className="km-count">{done.length} of {due.length}</span>
+      </div>
+
+      {float && <span key={float.id} className="km-float" onAnimationEnd={() => setFloat(null)}>{float.text}</span>}
+
+      {/* Focus layout: the chore card, with every other chore as a small picture chip beside it. */}
+      {focus ? (
+        <div className="km-focus-row">
+          <div className="km-focus-card">{card}</div>
+          {(left.length > 1 || done.length > 0) && (
+            <div className="km-chips" role="group" aria-label="Your other chores">
+              {left.filter((c) => c !== current).map((c) => {
+                const { label } = splitPicture(c.name);
+                return (
+                  <button key={c.id} type="button" className="km-chip" onClick={() => setFocusId(c.id)} title={label}>
+                    <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
+                    {c.deadline && <span className="km-chip-due">⏰</span>}
+                  </button>
+                );
+              })}
+              {done.map((c) => {
+                const { label } = splitPicture(c.name);
+                return (
+                  <span key={c.id} className="km-chip done" title={label}>
+                    <span className="km-chip-check">✓</span>
+                    <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
+                    <button type="button" className="km-undo" title="Oops, not done yet" aria-label={`Undo ${label}`}
+                      onClick={() => setChoreDone(state, update, c, today, false)}>↩</button>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      ) : (
+      <>
+      {/* Sideways on a tablet: the chore card on the left, everything else on the right. Upright, the wrappers vanish. */}
+      <div className="km-cols">
+      <div className="km-col-main">
+      {card}
       </div>
 
       <div className="km-col-side">
@@ -477,7 +511,50 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
       {extras}
       </div>
       </div>
+      </>
+      )}
     </>
+  );
+}
+
+/* ---------- Focus layout: the reward goal, show and family goal as small pills in the header ---------- */
+
+const MiniBar = ({ value }) => <span className="km-minibar"><span style={{ width: `${Math.min(1, Math.max(0, value)) * 100}%` }} /></span>;
+
+function GoalPill({ state, kid, available, onOpen }) {
+  const reward = (state.rewards || []).find((r) => r.id === kid.goalRewardId);
+  if (!reward) return <button type="button" className="km-pill km-hpill" onClick={onOpen}>🎯 Pick a goal</button>;
+  const pause = rewardPause(reward, kid.id);
+  const can = !pause && available >= reward.cost;
+  return (
+    <button type="button" className={`km-pill km-hpill ${can ? 'ready' : ''}`} onClick={onOpen}
+      title={pause ? `${reward.name} is paused` : can ? `You can get ${reward.name}!` : `Working toward ${reward.name}`}>
+      <span>{reward.emoji} {pause ? '⏸' : can ? 'Ready!' : `${reward.cost - available} more ⭐`}</span>
+      <MiniBar value={available / reward.cost} />
+    </button>
+  );
+}
+
+function ShowPill({ state, kid, today, checked, onOpen }) {
+  useMinuteTick();
+  const st = screenStatus(state, kid.id, today, checked);
+  const left = st.chores.filter((x) => !x.done).length;
+  const text = st.pause ? '⏸' : st.closed ? '🌙' : left ? `${left} to go` : st.free ? 'Free!' : 'Tidy or ⭐';
+  return (
+    <button type="button" className={`km-pill km-hpill ${!st.closed && left === 0 ? 'ready' : ''}`} onClick={onOpen} title="Want to watch a show?">
+      <span>📺 {text}</span>
+    </button>
+  );
+}
+
+function FamilyPill({ state, onOpen }) {
+  const goal = familyProgress(state);
+  if (!goal) return null;
+  return (
+    <button type="button" className={`km-pill km-hpill ${goal.reached ? 'ready' : ''}`} onClick={onOpen} title={`Family goal: ${goal.reward}`}>
+      <span>👨‍👩‍👧‍👦 {goal.reached ? '🎉' : `${goal.done}/${goal.target}`}</span>
+      <MiniBar value={goal.done / goal.target} />
+    </button>
   );
 }
 
@@ -594,7 +671,7 @@ const gamesPlayed = new Set();
 
 export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const [section, setSection] = useState(currentSection);
-  const [sheet, setSheet] = useState(null); // 'shop' | 'look' | 'tv' | null
+  const [sheet, setSheet] = useState(null); // 'shop' | 'look' | 'tv' | 'family' | null
   const [game, setGame] = useState(() => new URLSearchParams(window.location.search).has('kidgame'));
   const gameTimer = useRef(null);
   const phase = usePhase();
@@ -603,6 +680,8 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const holidayLook = usesHoliday(kid, holiday, today) ? holiday : null;
   // ?theme=ocean previews a world without changing the kid's pick (like ?holiday=… and ?phase=…).
   const theme = new URLSearchParams(window.location.search).get('theme') || kidTheme(kid, holiday, today);
+  // ?layout=focus previews the focus layout: one chore card, chips for the rest, and header pills for everything else.
+  const focus = new URLSearchParams(window.location.search).get('layout') === 'focus';
   useEffect(() => { setConfettiTheme(holidayLook); return () => setConfettiTheme(null); }, [holidayLook]);
   const checked = checkedSet(state);
   const style = kidStyle(kid);
@@ -648,7 +727,7 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   );
 
   return (
-    <div className={`km theme-${theme} km-${style}`}>
+    <div className={`km theme-${theme} km-${style} ${focus ? 'km-focus' : ''}`}>
       <KidScene theme={theme} phase={phase} />
       <header className="km-head">
         <button type="button" className="km-avatar" onClick={() => setSheet('look')} title="Change your buddy">{kidAvatar(kid, holiday, today)}</button>
@@ -658,6 +737,13 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
           <span className="km-pill" title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'}>
             🔥 {streak}{paused ? ' ⏸' : ''}
           </span>
+        )}
+        {focus && (
+          <>
+            {style === 'stars' && <GoalPill state={state} kid={kid} available={available} onOpen={() => setSheet('shop')} />}
+            <ShowPill state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
+            <FamilyPill state={state} onOpen={() => setSheet('family')} />
+          </>
         )}
         <span className="km-spacer" />
         <button type="button" className="km-icon" onClick={() => patchKid({ muted: !muted })} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? '🔇' : '🔊'}</button>
@@ -677,18 +763,26 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
           <div className="km-card km-alldone"><div className="km-big-emoji">😎</div><h2>Nothing to do right now!</h2></div>
         ) : style === 'stars' ? (
           <StarsBody key={`${kid.id}-${section}`} state={state} update={update} kid={kid} today={today} section={section} due={due} checked={checked} muted={muted}
-            available={available} openShop={() => setSheet('shop')} onSectionDone={onSectionDone} extras={extras} />
+            available={available} openShop={() => setSheet('shop')} onSectionDone={onSectionDone} extras={extras} focus={focus} />
         ) : (
           <StickersBody state={state} update={update} kid={kid} today={today} stickers={holidayLook?.stickers} due={due} checked={checked} muted={muted} onSectionDone={onSectionDone} />
         )}
-        {!(due.length > 0 && style === 'stars') && extras}
+        {!focus && !(due.length > 0 && style === 'stars') && extras}
       </main>
 
       {sheet && <div className="km-scrim" onClick={() => setSheet(null)} />}
       {sheet === 'shop' && <Shop state={state} update={update} kid={kid} available={available} muted={muted} onClose={() => setSheet(null)} />}
       {game && <RewardGame key={kid.id} muted={muted} level={gameLevel(kid)} pack={holidayLook?.games} onClose={() => setGame(false)} />}
       {sheet === 'tv' && <TvSheet state={state} update={update} kid={kid} today={today} checked={checked} available={available} muted={muted} onClose={() => setSheet(null)} />}
-      {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} holiday={holiday} today={today} onClose={() => setSheet(null)} />}
+      {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} holiday={holiday} today={today} onClose={() => setSheet(null)}
+        unlockNote={focus && next ? `${next.at - days} more great day${next.at - days === 1 ? '' : 's'} to unlock ${next.label}` : null} />}
+      {sheet === 'family' && (
+        <div className="km-sheet" role="dialog" aria-label="Family goal">
+          <div className="km-sheet-head"><h2>👨‍👩‍👧‍👦 Family goal</h2><button className="km-close" onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
+          <FamilyGoal state={state} />
+          <p className="km-hint">Every part of the day anyone finishes counts. You're on the same team!</p>
+        </div>
+      )}
     </div>
   );
 }

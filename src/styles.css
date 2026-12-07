@@ -1192,6 +1192,44 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
   .km-week-sticker { font-size: 1.4rem; }
 }
 
+/* Focus layout (?layout=focus): one chore card with small chips for the rest, and the reward goal, show and family
+   goal as pills in the header, so the chart covers less than half the screen and the scene fills the rest. */
+.km-focus .km-head { padding: 8px 14px; gap: 8px; }
+.km-focus .km-avatar { width: 56px; height: 56px; font-size: 38px; }
+.km-hpill { display: inline-flex; flex-direction: column; align-items: stretch; gap: 3px; font-size: 0.95rem; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
+.km-hpill.ready { background: #fff6c2; box-shadow: 0 0 0 3px #ffd23f, 0 2px 0 rgb(0 0 0 / 0.1); animation: km-pulse 1.6s ease-in-out infinite; }
+.km-minibar { display: block; height: 5px; border-radius: 5px; background: rgb(0 0 0 / 0.1); overflow: hidden; }
+.km-minibar > span { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ffd23f, #ff9f1c); }
+.km-focus .km-sections button { padding: 6px 16px; font-size: 0.95rem; }
+.km-focus .km-main { max-width: 900px; padding: 6px 16px 0; gap: 8px; }
+.km-focus .km-progress { max-width: 640px; width: 100%; margin: 0 auto; }
+.km-focus-row { display: flex; gap: 12px; align-items: flex-start; justify-content: center; }
+.km-focus-card { flex: 1 1 auto; max-width: 480px; min-width: 0; }
+.km-focus .km-card { padding: 12px 18px; gap: 6px; border-radius: 22px; }
+.km-focus .km-big-emoji { font-size: 2.8rem; }
+.km-focus img.km-big-emoji { width: 76px; height: 76px; border-radius: 18px; }
+.km-focus .km-card h2 { font-size: 1.25rem; }
+.km-focus .km-earn { font-size: 0.88rem; }
+.km-focus .km-done { padding: 10px 26px; font-size: 1.2rem; box-shadow: 0 4px 0 rgb(0 0 0 / 0.2); }
+.km-chips { display: grid; grid-template-columns: repeat(3, 88px); gap: 8px; align-content: start; }
+.km-chip { position: relative; background: var(--km-card); color: var(--km-ink); border: none; border-radius: 16px; padding: 6px 4px; min-height: 80px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center;
+  font-size: 0.72rem; font-weight: 700; line-height: 1.15; box-shadow: 0 3px 0 rgb(0 0 0 / 0.08); cursor: pointer; }
+.km-chip-pic { font-size: 1.8rem; line-height: 1.1; }
+img.km-chip-pic { width: 40px; height: 40px; border-radius: 10px; }
+.km-chip-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.km-chip-due { position: absolute; top: 2px; right: 4px; font-size: 0.8rem; }
+.km-chip.done { opacity: 0.6; cursor: default; }
+.km-chip-check { position: absolute; top: 3px; left: 7px; color: #2fbf71; font-weight: 900; font-size: 0.95rem; }
+.km-chip .km-undo { width: 22px; height: 22px; font-size: 0.75rem; top: 3px; right: 3px; }
+.km-focus .km-tiles.big { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.km-focus .km-tiles.big .km-tile { min-height: 0; padding: 10px 8px; }
+.km-focus .km-tiles.big .km-tile-pic { font-size: 2.6rem; }
+.km-focus .km-tiles.big .km-tile-label { font-size: 0.95rem; }
+.km-focus .km-week { padding: 6px 10px; } .km-focus .km-week-sticker { font-size: 1.3rem; }
+.km-sheet .km-unlock { margin: 0 0 10px; }
+@media (max-width: 720px) { .km-focus-row { flex-direction: column; align-items: stretch; } .km-focus-card { max-width: none; } .km-chips { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); } }
+
 /* ---------- Older Safari (iOS 12–14.0): no flex `gap`, `aspect-ratio` or `clamp()` ----------
    `translate` arrived in Safari 14.1 alongside flex gap, so it's a handy test for "this browser has flex gap". */
 @supports not (translate: 1px) {
@@ -1201,6 +1239,8 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
   .km-head > * + *, .km-progress > * + *, .km-goal > * + *, .km-family-head > * + *, .km-sheet-head > * + *, .km-reward > * + *,
   .km-tv-btn > * + *, .km-tv-list li > * + *, .km-tv-tick > * + *, .km-steps li > * + *, .km-name-btn > * + *, .km-switch-menu button > * + *,
   .km-deadline > * + * { margin-left: 10px; }
+  .km-focus-row > * + * { margin-left: 12px; }
+  .km-hpill > * + * { margin-top: 3px; }
   .km-sections > *, .km-tiles > *, .km-week > *, .kg-dots > *, .km-tv-buy > *, .kids-home-kids > *, .pin-dots > *, .km-rewards > * { margin: 5px; }
   .kids-home-kid > * + *, .km-tile > * + *, .km-week-day > * + *, .km-tv-text > * + *, .kg-intro > * + * { margin-top: 6px; }
 
