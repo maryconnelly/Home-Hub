@@ -1225,12 +1225,15 @@ button.km-railbtn { cursor: pointer; }
 /* "On deck": the rest of this part of the day in a column down the right edge, scrolling if there are lots. */
 .km-ondeck { position: fixed; right: 12px; top: 88px; z-index: 2; display: flex; align-items: flex-start; gap: 14px; max-width: calc(100vw - 140px); max-height: calc(100vh - 100px); overflow: auto; -webkit-overflow-scrolling: touch; padding: 2px 2px 8px; }
 .km-deck-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.km-deck-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-auto-columns: 120px; gap: 8px; }
+.km-deck-grid { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-auto-columns: var(--deck-col, 120px); gap: 8px; }
 .km-ondeck-label { font-weight: 800; font-size: 0.8rem; color: var(--km-ink); background: var(--km-soft); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
 .km-chip { flex-shrink: 0; position: relative; background: var(--km-card); color: var(--km-ink); border: none; border-radius: 18px; padding: 8px 4px; min-height: 86px;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center;
   font-size: 0.88rem; font-weight: 700; line-height: 1.15; box-shadow: 0 3px 0 rgb(0 0 0 / 0.08); cursor: pointer; }
-.km-ondeck .km-chip { min-height: 112px; padding: 10px 6px; border-radius: 20px; }
+.km-ondeck .km-chip { min-height: calc(112px * var(--deck-scale, 1)); padding: calc(10px * var(--deck-scale, 1)) 4px; border-radius: 20px;
+  font-size: calc(0.88rem * (0.35 + 0.65 * var(--deck-scale, 1))); }
+.km-ondeck .km-chip-pic { font-size: calc(2.6rem * var(--deck-scale, 1)); }
+.km-ondeck img.km-chip-pic { width: calc(56px * var(--deck-scale, 1)); height: calc(56px * var(--deck-scale, 1)); }
 .km-chip-pic { font-size: 2.6rem; line-height: 1.1; }
 img.km-chip-pic { width: 56px; height: 56px; border-radius: 12px; }
 .km-chip-label { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -1240,7 +1243,6 @@ img.km-chip-pic { width: 56px; height: 56px; border-radius: 12px; }
 .km-chip-check { position: absolute; top: 5px; left: 8px; color: #2fbf71; font-weight: 900; font-size: 1.1rem; }
 .km-chip .km-undo { width: 26px; height: 26px; font-size: 0.8rem; top: 5px; right: 5px; }
 /* Leave room for the column so the middle tile never slides under it. */
-.km-focus-area { padding-left: 112px; }
 .km-focus .km-tiles.big { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
 .km-focus .km-tiles.big .km-tile { min-height: 0; padding: 10px 8px; }
 .km-focus .km-tiles.big .km-tile-pic { font-size: 2.6rem; }

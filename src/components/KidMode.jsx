@@ -357,7 +357,11 @@ function GoalBar({ state, kid, available, onShop }) {
 }
 
 const DECK_ROWS = 3; // tiles per On deck column
-const DECK_COL = 120; // px, matches .km-deck-grid columns
+const DECK_COL = 120; // px, a full-size On deck column
+const DECK_GAP = 8;
+const DECK_GROUP_GAP = 14;
+const DECK_WIDTH = 2 * DECK_COL + DECK_GAP; // room kept on the right: two full columns; more columns shrink to fit it
+const SIDE_ROOM = DECK_WIDTH + 36; // padding on both sides of the middle tile, so it stays centered
 
 function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras, focus }) {
   const [focusId, setFocusId] = useState(null);
@@ -393,11 +397,14 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
     play('step', muted);
   }
 
-  // On deck / Done tiles stack at most 3 high; more start a new column. The middle tile makes room for the columns.
+  // On deck / Done tiles stack at most 3 high; more start a new column. The tiles keep to a fixed width on the right
+  // (shrinking when there are more than two columns), so the middle tile always stays centered.
   const others = left.filter((c) => c !== current);
   const deckCols = Math.ceil(others.length / DECK_ROWS) + Math.ceil(done.length / DECK_ROWS);
   const deckGroups = (others.length > 0 ? 1 : 0) + (done.length > 0 ? 1 : 0);
-  const deckWidth = deckCols ? 12 + deckCols * DECK_COL + (deckCols - deckGroups) * 8 + (deckGroups - 1) * 14 + 20 : undefined;
+  const gaps = deckCols ? (deckCols - deckGroups) * DECK_GAP + (deckGroups - 1) * DECK_GROUP_GAP : 0;
+  const deckCol = deckCols ? Math.min(DECK_COL, Math.floor((DECK_WIDTH - gaps) / deckCols)) : DECK_COL;
+  const deckStyle = { '--deck-col': `${deckCol}px`, '--deck-scale': deckCol / DECK_COL };
 
   const card = !current ? (
         <div className="km-card km-alldone">
@@ -456,11 +463,11 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
       {/* Focus layout: the chore being done now as a big tile in the middle, and the rest of this part of the day
           "on deck" down the right side of the screen (tap one to do it next). */}
       {focus ? (
-        <div className="km-focus-area" style={{ paddingRight: deckWidth }}>
+        <div className="km-focus-area" style={{ paddingLeft: SIDE_ROOM, paddingRight: SIDE_ROOM }}>
           {progress}
           <div className="km-focus-card">{card}</div>
           {deckCols > 0 && (
-            <aside className="km-ondeck" aria-label="On deck">
+            <aside className="km-ondeck" aria-label="On deck" style={deckStyle}>
               {others.length > 0 && (
                 <div className="km-deck-group">
                   <span className="km-ondeck-label">On deck</span>
