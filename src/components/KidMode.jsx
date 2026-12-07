@@ -214,7 +214,7 @@ function TvButton({ state, kid, today, checked, onOpen }) {
   useMinuteTick();
   const st = screenStatus(state, kid.id, today, checked);
   const left = st.chores.filter((x) => !x.done).length;
-  const sub = st.closed ? 'All done for today. See you tomorrow! 🌙'
+  const sub = st.pause ? `⏸ Paused ${fmtPauseUntil(st.pause.until)}` : st.closed ? 'All done for today. See you tomorrow! 🌙'
     : left ? `${left} chore${left === 1 ? '' : 's'} to finish first` : st.free ? "It's free! Tap here" : 'Tidy up for free, or use ⭐';
   return (
     <button type="button" className={`km-tv-btn ${left === 0 && !st.closed ? 'ready' : ''}`} onClick={onOpen}>
@@ -245,7 +245,12 @@ function TvSheet({ state, update, kid, today, checked, available, muted, onClose
     <div className="km-sheet km-tv" role="dialog" aria-label="Want to watch a show?">
       <div className="km-sheet-head"><h2>📺 Want to watch a show?</h2>{usesStars && <span className="km-stars-big">⭐ {available}</span>}<button className="km-close" onClick={onClose} aria-label="Close">✕</button></div>
 
-      {st.closed ? (
+      {st.pause ? (
+        <>
+          <div className="km-tv-closed">⏸ Shows are paused {fmtPauseUntil(st.pause.until)}.</div>
+          <p className="km-hint">Keep doing your chores. Your stars are saved! ⭐</p>
+        </>
+      ) : st.closed ? (
         <>
           <div className="km-tv-closed">🌙 No more shows today.{offAt && ` The TV goes off at ${offAt}.`}</div>
           <p className="km-hint">{lastAt ? `Shows have to start before ${lastAt}.` : ''} Your stars are saved for tomorrow! ⭐</p>
