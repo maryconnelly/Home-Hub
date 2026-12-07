@@ -2,7 +2,7 @@ import { Fragment, useState } from 'react';
 import { newId } from '../store.js';
 import { addDays, fmtMonthDay, fromKey, todayKey, toKey } from '../dates.js';
 import { avatarNow, holidayOn, holidaysEnabled, nextHoliday } from '../holidays.js';
-import { activePauses, choreStart, familyProgress, fmtPauseUntil, kidStyle, screenExtras, starBalance, tvPrice } from '../kids.js';
+import { CATCH_UP_OPTIONS, activePauses, catchUpLimit, choreStart, familyProgress, fmtPauseUntil, kidStyle, screenExtras, starBalance, tvPrice } from '../kids.js';
 
 // A number box that can be cleared while typing. The number is saved when you leave the box (or press Enter);
 // if it's left empty or below `min`, it goes back to what it was (or, with `emptyValue`, empty means that).
@@ -218,6 +218,17 @@ export default function KidRewards({ state, update }) {
         <p className="hint">Stars, streaks, great days and the family goal only count from this day. Change it to start fresh; nothing is deleted.</p>
         <input type="date" value={choreStart(state)} onChange={(e) => update('choreSettings', () => [{ ...((state.choreSettings || [])[0] || {}), startDate: e.target.value }])}
           aria-label="Chart start date" />
+      </div>
+
+      <div>
+        <h3>📅 Catching up</h3>
+        <label className="check-row">
+          <span>Kids can go back and finish chores from</span>
+          <select value={catchUpLimit(state)} onChange={(e) => patchSettings({ catchUpDays: Number(e.target.value) })} aria-label="How far back kids can catch up">
+            {CATCH_UP_OPTIONS.map(([n, label]) => <option key={n} value={n}>{label.toLowerCase()}</option>)}
+          </select>
+        </label>
+        <p className="hint">Late chores count like any other: they earn their stars and fill in the streak, the week's stickers and the family goal. Catching up doesn't earn a reward game.</p>
       </div>
 
       <div>
