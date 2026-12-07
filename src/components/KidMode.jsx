@@ -519,7 +519,7 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
   );
 }
 
-/* ---------- Focus layout: stars and reward buttons down the left side ---------- */
+/* ---------- Focus layout: stars, streak, show and family goal down the left side ---------- */
 
 const MiniBar = ({ value }) => <span className="km-minibar"><span style={{ width: `${Math.min(1, Math.max(0, value)) * 100}%` }} /></span>;
 
@@ -530,15 +530,10 @@ function RailButton({ icon, text, bar, ready, onClick, title }) {
     : <span className={`km-railbtn ${ready ? 'ready' : ''}`} title={title}>{inner}</span>;
 }
 
-function GoalRail({ state, kid, available, onOpen }) {
+// The stars tile glows when there are enough stars for the reward they're working toward.
+function goalReady(state, kid, available) {
   const reward = (state.rewards || []).find((r) => r.id === kid.goalRewardId);
-  if (!reward) return <RailButton icon="🎯" text="Pick a goal" onClick={onOpen} title="Pick a reward to work toward" />;
-  const pause = rewardPause(reward, kid.id);
-  const can = !pause && available >= reward.cost;
-  return (
-    <RailButton icon={reward.emoji} text={pause ? 'Paused' : can ? 'Ready!' : `${reward.cost - available} more ⭐`} bar={available / reward.cost} ready={can} onClick={onOpen}
-      title={pause ? `${reward.name} is paused` : can ? `You can get ${reward.name}!` : `Working toward ${reward.name}`} />
-  );
+  return Boolean(reward) && !rewardPause(reward, kid.id) && available >= reward.cost;
 }
 
 function ShowRail({ state, kid, today, checked, onOpen }) {
@@ -751,9 +746,8 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
       {/* Focus layout: stars and reward buttons down the left side (On deck chores run down the right). */}
       {focus && (
         <aside className="km-siderail" aria-label="Stars and rewards">
-          {style === 'stars' && <RailButton icon="⭐" text={`${available} star${available === 1 ? '' : 's'}`} onClick={() => setSheet('shop')} title="Reward shop" />}
+          {style === 'stars' && <RailButton icon="⭐" text={`${available} star${available === 1 ? '' : 's'}`} ready={goalReady(state, kid, available)} onClick={() => setSheet('shop')} title="Reward shop" />}
           {streak > 0 && <RailButton icon="🔥" text={`${streak} day${streak === 1 ? '' : 's'}${paused ? ' ⏸' : ''}`} title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'} />}
-          {style === 'stars' && <GoalRail state={state} kid={kid} available={available} onOpen={() => setSheet('shop')} />}
           <ShowRail state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
           <FamilyRail state={state} onOpen={() => setSheet('family')} />
         </aside>
