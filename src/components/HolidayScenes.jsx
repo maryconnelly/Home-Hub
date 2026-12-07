@@ -111,7 +111,7 @@ function HalloweenScene({ phase }) {
       </g>
       {/* A friendly ghost bobbing about */}
       <g className="scene-bob">
-        <g transform="translate(720 520)">
+        <g transform="translate(520 600)">
           <path d="M-55 70 V -10 C -55 -50 -28 -75 0 -75 C 28 -75 55 -50 55 -10 V 70 L 37 56 L 18 72 L 0 56 L -18 72 L -37 56Z" fill="#f8f6ff" opacity="0.95" />
           <ellipse cx="-18" cy="-18" rx="8" ry="12" fill="#2a1840" /><ellipse cx="18" cy="-18" rx="8" ry="12" fill="#2a1840" />
           <ellipse cx="0" cy="12" rx="10" ry="8" fill="#2a1840" />
@@ -210,8 +210,22 @@ function ChristmasScene({ phase }) {
         <circle cx="0" cy="-92" r="16" fill="none" stroke="#2b7a4b" strokeWidth="9" /><circle cx="0" cy="-78" r="4" fill="#d62828" />
       </g>
       <path d="M0 770 C 300 700 560 760 860 715 S 1350 710 1600 745 V1000 H0Z" fill="url(#xm-snow2)" />
+      {/* A snowman with a scarf and a carrot nose */}
+      <g transform="translate(720 900)">
+        <circle cx="0" cy="-50" r="62" fill="#fff" /><circle cx="0" cy="-150" r="46" fill="#fff" /><circle cx="0" cy="-226" r="34" fill="#fff" />
+        <path d="M-58 -40 A 62 62 0 0 0 58 -40" fill="none" stroke="#d6e4f0" strokeWidth="8" />
+        <circle cx="-12" cy="-234" r="4.5" fill="#222" /><circle cx="12" cy="-234" r="4.5" fill="#222" />
+        <path d="M0 -224 L 30 -218 L 0 -214Z" fill="#f57c1f" />
+        <path d="M-14 -210 Q 0 -200 14 -210" stroke="#222" strokeWidth="3" fill="none" />
+        {[-170, -145, -120].map((y) => <circle key={y} cx="0" cy={y} r="5" fill="#222" />)}
+        <path d="M-36 -194 Q 0 -178 36 -194 L 34 -182 Q 0 -168 -34 -182Z" fill="#d62828" /><path d="M18 -186 l 10 44 l 14 -4 l -8 -42Z" fill="#d62828" />
+        <path d="M-30 -258 H 30 V -264 H -30Z M -20 -264 V -300 H 20 V -264Z" fill="#222" /><rect x="-20" y="-276" width="40" height="7" fill="#d62828" />
+        <path d="M-44 -150 L -110 -190 M -88 -176 L -100 -200 M 44 -150 L 110 -186 M 92 -175 L 108 -198" stroke="#6b4a2b" strokeWidth="6" strokeLinecap="round" />
+      </g>
+      <path d="M0 900 C 380 850 700 900 1000 880 S 1400 870 1600 890 V1000 H0Z" fill="#ffffff" />
+      {range(18).map((i) => <circle key={i} cx={r() * 1600} cy={920 + r() * 70} r={2 + r() * 3} fill="#cfe0ee" />)}
       {/* The big tree, covered in twinkling lights, a glowing star on top, presents underneath */}
-      <g transform="translate(1150 820)">
+      <g transform="translate(1150 945) scale(0.8)">
         <ellipse cx="0" cy="-200" rx="200" ry="240" fill="#fff6c8" opacity={phase === 'night' || phase === 'dusk' ? 0.25 : 0.08} filter="url(#glow)" />
         <Pine x={0} y={0} s={2.1} snow dark="#1f5a3a" light="#2d7a4f" />
         {range(26).map((i) => {
@@ -231,20 +245,6 @@ function ChristmasScene({ phase }) {
           </g>
         ))}
       </g>
-      {/* A snowman with a scarf and a carrot nose */}
-      <g transform="translate(720 900)">
-        <circle cx="0" cy="-50" r="62" fill="#fff" /><circle cx="0" cy="-150" r="46" fill="#fff" /><circle cx="0" cy="-226" r="34" fill="#fff" />
-        <path d="M-58 -40 A 62 62 0 0 0 58 -40" fill="none" stroke="#d6e4f0" strokeWidth="8" />
-        <circle cx="-12" cy="-234" r="4.5" fill="#222" /><circle cx="12" cy="-234" r="4.5" fill="#222" />
-        <path d="M0 -224 L 30 -218 L 0 -214Z" fill="#f57c1f" />
-        <path d="M-14 -210 Q 0 -200 14 -210" stroke="#222" strokeWidth="3" fill="none" />
-        {[-170, -145, -120].map((y) => <circle key={y} cx="0" cy={y} r="5" fill="#222" />)}
-        <path d="M-36 -194 Q 0 -178 36 -194 L 34 -182 Q 0 -168 -34 -182Z" fill="#d62828" /><path d="M18 -186 l 10 44 l 14 -4 l -8 -42Z" fill="#d62828" />
-        <path d="M-30 -258 H 30 V -264 H -30Z M -20 -264 V -300 H 20 V -264Z" fill="#222" /><rect x="-20" y="-276" width="40" height="7" fill="#d62828" />
-        <path d="M-44 -150 L -110 -190 M -88 -176 L -100 -200 M 44 -150 L 110 -186 M 92 -175 L 108 -198" stroke="#6b4a2b" strokeWidth="6" strokeLinecap="round" />
-      </g>
-      <path d="M0 900 C 380 850 700 900 1000 880 S 1400 870 1600 890 V1000 H0Z" fill="#ffffff" />
-      {range(18).map((i) => <circle key={i} cx={r() * 1600} cy={920 + r() * 70} r={2 + r() * 3} fill="#cfe0ee" />)}
       <Falling count={70} seed={5} minDur={9} maxDur={17}>
         {(i, s) => <circle r={2.5 * s + 1} fill="#fff" opacity={0.75 + s * 0.15} />}
       </Falling>
@@ -276,7 +276,7 @@ function ValentinesScene({ phase }) {
         ))}
       </g>
       <Hills colors={['#f7c1d6', '#f29bbd', '#e8789f']} ys={[650, 760, 870]} />
-      {heartTree(180, 690, 0.9, '#ff4d6d', '#ffb3c6')}{heartTree(470, 670, 0.6, '#ff8fab', '#fff')}{heartTree(1230, 660, 0.75, '#c9184a', '#ff8fab')}{heartTree(1460, 700, 1, '#ff4d6d', '#ffd1e3')}
+      {heartTree(180, 690, 0.9, '#ff4d6d', '#ffb3c6')}{heartTree(470, 670, 0.6, '#ff8fab', '#fff')}{heartTree(1230, 800, 0.7, '#c9184a', '#ff8fab')}{heartTree(1440, 830, 0.85, '#ff4d6d', '#ffd1e3')}
       {/* A bench for two under the trees */}
       <g transform="translate(840 800)" fill="#8a5a44">
         <rect x="-90" y="-50" width="180" height="12" rx="4" /><rect x="-90" y="-30" width="180" height="12" rx="4" /><rect x="-96" y="-8" width="192" height="12" rx="4" />
@@ -416,7 +416,7 @@ function EasterScene({ phase }) {
 function July4Scene({ phase }) {
   const r = rng(4);
   const colors = ['#ff4d4d', '#ffffff', '#4dabff', '#ffd60a', '#ff8fd1'];
-  const bursts = [[330, 360, 1.1], [760, 290, 1.3], [1180, 380, 1], [1450, 270, 0.8], [560, 480, 0.7], [1000, 500, 0.75]];
+  const bursts = [[250, 540, 0.75], [760, 290, 1.3], [1180, 380, 1], [1450, 270, 0.8], [640, 470, 0.6], [1000, 500, 0.75]];
   return (
     <>
       <linearGradient id="j4-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0b1440" /><stop offset="0.5" stopColor="#27306e" /><stop offset="0.82" stopColor="#7d4f8a" /><stop offset="1" stopColor="#f08a5d" /></linearGradient>
@@ -442,7 +442,7 @@ function July4Scene({ phase }) {
       <path d="M0 700 C 250 660 460 690 720 670 S 1250 650 1600 690 V1000 H0Z" fill="#1d2a4a" />
       {[[120, 700, 0.9], [260, 690, 0.7], [1380, 680, 1], [1520, 695, 0.75], [980, 670, 0.6]].map(([x, y, s]) => <Tree key={x} x={x} y={y} s={s} dark="#18284a" light="#22355e" />)}
       {/* A flag on its pole, gently waving */}
-      <g transform="translate(700 690)">
+      <g transform="translate(470 790)">
         <rect x="-4" y="-240" width="8" height="240" fill="#c9ced6" /><circle cy="-244" r="8" fill="#ffd60a" />
         <g className="scene-wave">
           {range(7).map((k) => <rect key={k} x="4" y={-236 + k * 14} width="170" height="14" fill={k % 2 ? '#fff' : '#d62828'} />)}

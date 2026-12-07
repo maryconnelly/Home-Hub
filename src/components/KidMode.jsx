@@ -601,7 +601,8 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const today = todayKey();
   const holiday = currentHoliday(state, today);
   const holidayLook = usesHoliday(kid, holiday, today) ? holiday : null;
-  const theme = kidTheme(kid, holiday, today);
+  // ?theme=ocean previews a world without changing the kid's pick (like ?holiday=… and ?phase=…).
+  const theme = new URLSearchParams(window.location.search).get('theme') || kidTheme(kid, holiday, today);
   useEffect(() => { setConfettiTheme(holidayLook); return () => setConfettiTheme(null); }, [holidayLook]);
   const checked = checkedSet(state);
   const style = kidStyle(kid);

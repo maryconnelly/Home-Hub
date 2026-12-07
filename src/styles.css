@@ -1148,7 +1148,48 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
   .km-col-main { display: flex; flex-direction: column; flex: 1.15 1 0; min-width: 0; position: -webkit-sticky; position: sticky; top: 12px; }
   .km-col-side { display: flex; flex-direction: column; gap: 16px; flex: 1 1 0; min-width: 0; }
   .km-col-side .km-tiles.small { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
-  .km-col-main .km-card { min-height: 420px; justify-content: center; }
+  .km-col-main .km-card { justify-content: center; }
+}
+
+/* Sideways on a tablet the chore chart stays compact and up in the sky, so the scene's ground (the snowman, the
+   pumpkins, the turkey…) shows along the bottom of the screen. Scenes keep their main things below about 58%. */
+@media (orientation: landscape) and (min-width: 900px) {
+  .km-head { padding: 8px 16px; }
+  .km-sections button { padding: 7px 16px; font-size: 0.95rem; }
+  .km-main { max-width: 1060px; padding: 8px 16px 0; gap: 10px; }
+  .km-cols { gap: 16px; }
+  .km-col-side { gap: 8px; }
+  .km-card { padding: 14px 18px; gap: 6px; border-radius: 22px; }
+  .km-big-emoji { font-size: 3rem; }
+  .km-col-main img.km-big-emoji { width: 84px; height: 84px; }
+  .km-card h2 { font-size: 1.3rem; }
+  .km-earn { font-size: 0.9rem; }
+  .km-done { padding: 11px 28px; font-size: 1.25rem; box-shadow: 0 4px 0 rgb(0 0 0 / 0.2); }
+  .km-label { font-size: 0.85rem; }
+  .km-tiles.small { gap: 6px; }
+  .km-col-side .km-tiles.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+  .km-tile { padding: 6px 8px; font-size: 0.82rem; border-radius: 16px; }
+  .km-tile-pic { font-size: 1.5rem; }
+  .km-goal { padding: 6px 12px; gap: 10px; border-radius: 16px; font-size: 0.9rem; }
+  .km-goal-emoji { font-size: 1.7rem; }
+  .km-tv-btn { padding: 8px 14px; gap: 10px; border-radius: 18px; }
+  .km-tv-icon { font-size: 1.6rem; }
+  .km-tv-text strong { font-size: 1rem; }
+  .km-tv-text small { font-size: 0.8rem; }
+  .km-goal-text { gap: 3px; }
+  .km-goal .km-bar, .km-family .km-bar { height: 10px; }
+  .km-family { padding: 7px 12px; gap: 5px; border-radius: 16px; }
+  .km-family-head { font-size: 0.85rem; }
+  .km-unlock { margin: 0; font-size: 0.85rem; }
+  /* Picture-tile kids: smaller tiles in a row, and a slimmer sticker week. */
+  .km-tiles.big { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .km-tiles.big .km-tile { min-height: 0; padding: 12px 8px; }
+  .km-tiles.big .km-tile-pic { font-size: 2.8rem; }
+  .km-tiles.big img.km-tile-pic { width: 70px; height: 70px; }
+  .km-tiles.big .km-tile-label { font-size: 1rem; }
+  .km-week { padding: 6px 10px; }
+  .km-week-day { padding: 2px 0; }
+  .km-week-sticker { font-size: 1.4rem; }
 }
 
 /* ---------- Older Safari (iOS 12–14.0): no flex `gap`, `aspect-ratio` or `clamp()` ----------
