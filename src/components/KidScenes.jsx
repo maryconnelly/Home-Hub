@@ -68,7 +68,7 @@ function OceanScene({ phase }) {
   const r = rng(11);
   const bubbles = range(28).map(() => ({ x: r() * 1600, r: 3 + r() * 9, d: 6 + r() * 8, delay: -r() * 14 }));
   const weeds = range(14).map((i) => ({ x: 40 + i * 118 + r() * 40, h: 160 + r() * 200, c: r() > 0.5 ? '#2e8b57' : '#3fa66a' }));
-  const fish = [[300, 380, 1, '#ffb347'], [1150, 300, -0.8, '#ff6f61'], [800, 520, 0.6, '#ffd166'], [1350, 600, -0.5, '#7bdff2']];
+  const fish = [[300, 660, 1, '#ffb347'], [1150, 700, -0.8, '#ff6f61'], [760, 760, 0.7, '#ffd166'], [1380, 780, -0.6, '#7bdff2']];
   return (
     <>
       <linearGradient id="oc-water" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#5fd0e8" /><stop offset="0.45" stopColor="#1f8fc4" /><stop offset="1" stopColor="#0b4f86" /></linearGradient>
@@ -132,7 +132,7 @@ function SpaceScene() {
       <circle cx="260" cy="170" r="34" fill="#cfd8ff" opacity="0.9" />
       <circle cx="250" cy="162" r="34" fill="#151033" opacity="0.6" />
       <g className="scene-drift">
-        <g transform="translate(700 420) rotate(35)">
+        <g transform="translate(560 600) rotate(35)">
           <path d="M0 -50 C 18 -30 18 20 12 40 H -12 C -18 20 -18 -30 0 -50Z" fill="#eef1f8" />
           <circle cy="-8" r="9" fill="#5bc0eb" stroke="#9aa4c0" strokeWidth="3" />
           <path d="M-12 20 L -26 44 L -12 40Z M12 20 L 26 44 L 12 40Z" fill="#ef6f6c" />
@@ -183,13 +183,13 @@ function JungleScene({ phase }) {
       {leaf(-40, 980, 1.6, -40, '#2e7d32')}{leaf(40, 1000, 1.3, -70, '#388e3c')}{leaf(1640, 980, 1.6, 220, '#2e7d32')}
       {leaf(1560, 1010, 1.3, 250, '#43a047')}{leaf(-60, 120, 1.4, 20, '#1b5e20')}{leaf(1660, 80, 1.5, 160, '#1b5e20')}
       {leaf(700, 1030, 1.1, -95, '#2e7d32')}{leaf(900, 1030, 1.1, -85, '#388e3c')}
-      <g className="scene-flutter" transform="translate(1180 420)">
+      <g className="scene-flutter" transform="translate(1180 720)">
         <path d="M0 0 c -30 -30 -60 0 -20 20 c -40 20 -10 50 20 10 c 30 40 60 10 20 -10 c 40 -20 10 -50 -20 -20z" fill="#3fa9f5" />
         <path d="M0 -14 v 34" stroke="#123" strokeWidth="4" strokeLinecap="round" />
       </g>
       {/* A parrot perched on a branch */}
-      <path d="M300 560 C 420 545 520 552 640 540" stroke="#5a3d24" strokeWidth="16" fill="none" strokeLinecap="round" />
-      <g transform="translate(470 470)">
+      <path d="M300 700 C 420 685 520 692 640 680" stroke="#5a3d24" strokeWidth="16" fill="none" strokeLinecap="round" />
+      <g transform="translate(470 610)">
         <path d="M-6 60 L -26 170 L -6 160 L 4 175 L 12 60Z" fill="#1e88e5" />
         <path d="M2 62 L 10 165 L 22 150Z" fill="#fdd835" />
         <ellipse cx="0" cy="20" rx="34" ry="52" fill="#e53935" />
@@ -246,8 +246,8 @@ function CandyScene({ phase }) {
       </g>
       <path d="M0 650 C 250 580 450 620 700 600 S 1250 560 1600 620 V1000 H0Z" fill="url(#cd-hill1)" />
       <path d="M0 650 C 250 580 450 620 700 600 S 1250 560 1600 620 V660 H0Z" fill="#fff" opacity="0.6" />
-      {lolly(220, 470, 0.9, '#ff6b9d', '#fff')}{lolly(1380, 450, 1.05, '#7ad3ff', '#fff')}{lolly(980, 520, 0.7, '#ffe066', '#ff8a5c')}
-      <g transform="translate(620 560)">
+      {lolly(220, 600, 0.9, '#ff6b9d', '#fff')}{lolly(1380, 720, 0.9, '#7ad3ff', '#fff')}{lolly(980, 710, 0.7, '#ffe066', '#ff8a5c')}
+      <g transform="translate(620 700)">
         <path d="M0 0 v -130 a 30 30 0 0 1 60 0" stroke="#fff" strokeWidth="22" fill="none" strokeLinecap="round" />
         <path d="M0 0 v -130 a 30 30 0 0 1 60 0" stroke="#e53935" strokeWidth="22" fill="none" strokeDasharray="18 18" strokeLinecap="butt" />
       </g>

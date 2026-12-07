@@ -117,13 +117,19 @@ function DeadlineTimer({ time, muted }) {
   );
 }
 
+// The family goal's icon: a blonde girl with pigtails and a blonde boy, side by side (Apple draws the 🏼 kids blonde).
+// The single 👨‍👩‍👧‍👦 emoji is drawn as gray silhouettes on newer Apple devices.
+const FamilyFaces = ({ className = '' }) => (
+  <span className={`km-faces ${className}`} aria-hidden="true"><span>👧🏼</span><span>👦🏼</span></span>
+);
+
 function FamilyGoal({ state }) {
   const goal = familyProgress(state);
   if (!goal) return null;
   return (
     <div className={`km-family ${goal.reached ? 'reached' : ''}`}>
       <div className="km-family-head">
-        <span>👨‍👩‍👧‍👦 Family goal: <strong>{goal.reward}</strong></span>
+        <span><FamilyFaces /> Family goal: <strong>{goal.reward}</strong></span>
         <span>{goal.reached ? '🎉 We did it!' : `${goal.done} / ${goal.target} ⭐ parts of the day`}</span>
       </div>
       <div className="km-bar"><span style={{ width: `${(goal.done / goal.target) * 100}%` }} /></div>
@@ -131,13 +137,14 @@ function FamilyGoal({ state }) {
   );
 }
 
-function Picker({ kid, days, update, onClose, phase, holiday, today }) {
+function Picker({ kid, days, update, onClose, phase, holiday, today, unlockNote }) {
   const patch = (p) => update('kids', (ks) => ks.map((k) => (k.id === kid.id ? { ...k, ...p } : k)));
   const current = kidAvatar(kid, holiday, today);
   const holidayBuddy = current !== (kid.avatar || '🙂');
   return (
     <div className="km-sheet" role="dialog" aria-label="Pick your look">
       <div className="km-sheet-head"><h2>Pick your buddy</h2><button className="km-close" onClick={onClose} aria-label="Close">✕</button></div>
+      {unlockNote && <p className="km-unlock">{unlockNote}</p>}
       {/* Holiday buddies are open to everyone during the holiday, and go back to the usual buddy when it's over. */}
       {holiday && (
         <>
@@ -226,6 +233,21 @@ function Shop({ state, update, kid, available, onClose, muted }) {
 }
 
 // Re-render once a minute, so the screen time card closes on time even if nothing else changes.
+// Whether a media query matches, kept up to date (addListener, since iOS 12 has no addEventListener here).
+const WIDE_QUERY = '(orientation: landscape) and (min-width: 900px)';
+function useMedia(query) {
+  const [on, setOn] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return undefined;
+    const onChange = () => setOn(mq.matches);
+    mq.addListener(onChange);
+    onChange();
+    return () => mq.removeListener(onChange);
+  }, [query]);
+  return on;
+}
+
 function useMinuteTick() {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -349,7 +371,14 @@ function GoalBar({ state, kid, available, onShop }) {
   );
 }
 
-function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras }) {
+const DECK_ROWS = 3; // tiles per On deck column
+const DECK_COL = 120; // px, a full-size On deck column
+const DECK_GAP = 8;
+const DECK_GROUP_GAP = 14;
+const DECK_WIDTH = 2 * DECK_COL + DECK_GAP; // room kept on the right: two full columns; more columns shrink to fit it
+const SIDE_ROOM = DECK_WIDTH + 36; // padding on both sides of the middle tile, so it stays centered
+
+function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras, focus }) {
   const [focusId, setFocusId] = useState(null);
   const [float, setFloat] = useState(null); // "+2 ⭐" bubble
   const doneBtn = useRef(null);
@@ -383,21 +412,16 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
     play('step', muted);
   }
 
-  return (
-    <>
-      <div className="km-progress">
-        <div className="km-track">
-          <span className="km-rocket" style={{ left: `calc(${due.length ? (done.length / due.length) * 100 : 0}% - 18px)` }}>🚀</span>
-        </div>
-        <span className="km-count">{done.length} of {due.length}</span>
-      </div>
+  // On deck / Done tiles stack at most 3 high; more start a new column. The tiles keep to a fixed width on the right
+  // (shrinking when there are more than two columns), so the middle tile always stays centered.
+  const others = left.filter((c) => c !== current);
+  const deckCols = Math.ceil(others.length / DECK_ROWS) + Math.ceil(done.length / DECK_ROWS);
+  const deckGroups = (others.length > 0 ? 1 : 0) + (done.length > 0 ? 1 : 0);
+  const gaps = deckCols ? (deckCols - deckGroups) * DECK_GAP + (deckGroups - 1) * DECK_GROUP_GAP : 0;
+  const deckCol = deckCols ? Math.min(DECK_COL, Math.floor((DECK_WIDTH - gaps) / deckCols)) : DECK_COL;
+  const deckStyle = { '--deck-col': `${deckCol}px`, '--deck-scale': deckCol / DECK_COL };
 
-      {float && <span key={float.id} className="km-float" onAnimationEnd={() => setFloat(null)}>{float.text}</span>}
-
-      {/* Sideways on a tablet: the chore card on the left, everything else on the right. Upright, the wrappers vanish. */}
-      <div className="km-cols">
-      <div className="km-col-main">
-      {!current ? (
+  const card = !current ? (
         <div className="km-card km-alldone">
           <div className="km-big-emoji">🏆</div>
           <h2>All done!</h2>
@@ -434,7 +458,74 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
             <button ref={doneBtn} type="button" className="km-done" onClick={() => finish(current)}>✓ I did it!</button>
           )}
         </div>
-      )}
+      );
+
+  const progress = (
+    <div className="km-progress">
+      <div className="km-track">
+        <span className="km-rocket" style={{ left: `calc(${due.length ? (done.length / due.length) * 100 : 0}% - 18px)` }}>🚀</span>
+      </div>
+      <span className="km-count">{done.length} of {due.length}</span>
+    </div>
+  );
+
+  return (
+    <>
+      {!focus && progress}
+
+      {float && <span key={float.id} className="km-float" onAnimationEnd={() => setFloat(null)}>{float.text}</span>}
+
+      {/* Focus layout: the chore being done now as a big tile in the middle, and the rest of this part of the day
+          "on deck" down the right side of the screen (tap one to do it next). */}
+      {focus ? (
+        <div className="km-focus-area" style={{ paddingLeft: SIDE_ROOM, paddingRight: SIDE_ROOM }}>
+          {progress}
+          <div className="km-focus-card">{card}</div>
+          {deckCols > 0 && (
+            <aside className="km-ondeck" aria-label="On deck" style={deckStyle}>
+              {others.length > 0 && (
+                <div className="km-deck-group">
+                  <span className="km-ondeck-label">On deck</span>
+                  <div className="km-deck-grid">
+                    {others.map((c) => {
+                      const { label } = splitPicture(c.name);
+                      return (
+                        <button key={c.id} type="button" className="km-chip" onClick={() => setFocusId(c.id)} title={label}>
+                          <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
+                          {c.deadline && <span className="km-chip-due">⏰</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {done.length > 0 && (
+                <div className="km-deck-group">
+                  <span className="km-ondeck-label">Done ✓</span>
+                  <div className="km-deck-grid">
+                    {done.map((c) => {
+                      const { label } = splitPicture(c.name);
+                      return (
+                        <span key={c.id} className="km-chip done" title={label}>
+                          <span className="km-chip-check">✓</span>
+                          <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
+                          <button type="button" className="km-undo" title="Oops, not done yet" aria-label={`Undo ${label}`}
+                            onClick={() => setChoreDone(state, update, c, today, false)}>↩</button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </aside>
+          )}
+        </div>
+      ) : (
+      <>
+      {/* Sideways on a tablet: the chore card on the left, everything else on the right. Upright, the wrappers vanish. */}
+      <div className="km-cols">
+      <div className="km-col-main">
+      {card}
       </div>
 
       <div className="km-col-side">
@@ -477,8 +568,41 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
       {extras}
       </div>
       </div>
+      </>
+      )}
     </>
   );
+}
+
+/* ---------- Focus layout: stars, streak, show and family goal down the left side ---------- */
+
+const MiniBar = ({ value }) => <span className="km-minibar"><span style={{ width: `${Math.min(1, Math.max(0, value)) * 100}%` }} /></span>;
+
+function RailButton({ icon, text, bar, ready, onClick, title }) {
+  const inner = <><span className="km-rail-icon">{icon}</span><span className="km-rail-text">{text}</span>{bar != null && <MiniBar value={bar} />}</>;
+  return onClick
+    ? <button type="button" className={`km-railbtn ${ready ? 'ready' : ''}`} onClick={onClick} title={title}>{inner}</button>
+    : <span className={`km-railbtn ${ready ? 'ready' : ''}`} title={title}>{inner}</span>;
+}
+
+// The stars tile glows when there are enough stars for the reward they're working toward.
+function goalReady(state, kid, available) {
+  const reward = (state.rewards || []).find((r) => r.id === kid.goalRewardId);
+  return Boolean(reward) && !rewardPause(reward, kid.id) && available >= reward.cost;
+}
+
+function ShowRail({ state, kid, today, checked, onOpen }) {
+  useMinuteTick();
+  const st = screenStatus(state, kid.id, today, checked);
+  const left = st.chores.filter((x) => !x.done).length;
+  const text = st.pause ? 'Paused' : st.closed ? 'Done today' : left ? `${left} to go` : st.free ? 'Free!' : 'Tidy or ⭐';
+  return <RailButton icon="📺" text={text} ready={!st.closed && left === 0} onClick={onOpen} title="Want to watch a show?" />;
+}
+
+function FamilyRail({ state, onOpen }) {
+  const goal = familyProgress(state);
+  if (!goal) return null;
+  return <RailButton icon={<FamilyFaces className="big" />} text={goal.reached ? 'We did it!' : `${goal.done} / ${goal.target}`} bar={goal.done / goal.target} ready={goal.reached} onClick={onOpen} title={`Family goal: ${goal.reward}`} />;
 }
 
 // The gold star that pops onto a little kid's finished chore, with twinkling sparkles around it.
@@ -594,14 +718,20 @@ const gamesPlayed = new Set();
 
 export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const [section, setSection] = useState(currentSection);
-  const [sheet, setSheet] = useState(null); // 'shop' | 'look' | 'tv' | null
+  const [sheet, setSheet] = useState(null); // 'shop' | 'look' | 'tv' | 'family' | null
   const [game, setGame] = useState(() => new URLSearchParams(window.location.search).has('kidgame'));
   const gameTimer = useRef(null);
   const phase = usePhase();
   const today = todayKey();
   const holiday = currentHoliday(state, today);
   const holidayLook = usesHoliday(kid, holiday, today) ? holiday : null;
-  const theme = kidTheme(kid, holiday, today);
+  // ?theme=ocean previews a world without changing the kid's pick (like ?holiday=… and ?phase=…).
+  const theme = new URLSearchParams(window.location.search).get('theme') || kidTheme(kid, holiday, today);
+  // The focus layout (big centered task, On deck on the right, stars down the left) needs a wide, sideways screen;
+  // upright or narrow screens get the classic layout. ?layout=classic or ?layout=focus forces one.
+  const wide = useMedia(WIDE_QUERY);
+  const forcedLayout = new URLSearchParams(window.location.search).get('layout');
+  const focus = forcedLayout ? forcedLayout === 'focus' : wide;
   useEffect(() => { setConfettiTheme(holidayLook); return () => setConfettiTheme(null); }, [holidayLook]);
   const checked = checkedSet(state);
   const style = kidStyle(kid);
@@ -647,13 +777,13 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   );
 
   return (
-    <div className={`km theme-${theme} km-${style}`}>
+    <div className={`km theme-${theme} km-${style} ${focus ? 'km-focus' : ''}`}>
       <KidScene theme={theme} phase={phase} />
       <header className="km-head">
         <button type="button" className="km-avatar" onClick={() => setSheet('look')} title="Change your buddy">{kidAvatar(kid, holiday, today)}</button>
         <KidSwitcher state={state} kids={state.kids} kid={kid} onSwitch={onSwitch} />
-        {style === 'stars' && <button type="button" className="km-pill" onClick={() => setSheet('shop')} title="Reward shop">⭐ {available}</button>}
-        {streak > 0 && (
+        {!focus && style === 'stars' && <button type="button" className="km-pill" onClick={() => setSheet('shop')} title="Reward shop">⭐ {available}</button>}
+        {!focus && streak > 0 && (
           <span className="km-pill" title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'}>
             🔥 {streak}{paused ? ' ⏸' : ''}
           </span>
@@ -671,23 +801,41 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
         ))}
       </div>
 
+      {/* Focus layout: stars and reward buttons down the left side (On deck chores run down the right). */}
+      {focus && (
+        <aside className="km-siderail" aria-label="Stars and rewards">
+          {style === 'stars' && <RailButton icon="⭐" text={`${available} star${available === 1 ? '' : 's'}`} ready={goalReady(state, kid, available)} onClick={() => setSheet('shop')} title="Reward shop" />}
+          {streak > 0 && <RailButton icon="🔥" text={`${streak} day${streak === 1 ? '' : 's'}${paused ? ' ⏸' : ''}`} title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'} />}
+          <ShowRail state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
+          <FamilyRail state={state} onOpen={() => setSheet('family')} />
+        </aside>
+      )}
+
       <main className="km-main">
         {due.length === 0 ? (
           <div className="km-card km-alldone"><div className="km-big-emoji">😎</div><h2>Nothing to do right now!</h2></div>
         ) : style === 'stars' ? (
           <StarsBody key={`${kid.id}-${section}`} state={state} update={update} kid={kid} today={today} section={section} due={due} checked={checked} muted={muted}
-            available={available} openShop={() => setSheet('shop')} onSectionDone={onSectionDone} extras={extras} />
+            available={available} openShop={() => setSheet('shop')} onSectionDone={onSectionDone} extras={extras} focus={focus} />
         ) : (
           <StickersBody state={state} update={update} kid={kid} today={today} stickers={holidayLook?.stickers} due={due} checked={checked} muted={muted} onSectionDone={onSectionDone} />
         )}
-        {!(due.length > 0 && style === 'stars') && extras}
+        {!focus && !(due.length > 0 && style === 'stars') && extras}
       </main>
 
       {sheet && <div className="km-scrim" onClick={() => setSheet(null)} />}
       {sheet === 'shop' && <Shop state={state} update={update} kid={kid} available={available} muted={muted} onClose={() => setSheet(null)} />}
       {game && <RewardGame key={kid.id} muted={muted} level={gameLevel(kid)} pack={holidayLook?.games} onClose={() => setGame(false)} />}
       {sheet === 'tv' && <TvSheet state={state} update={update} kid={kid} today={today} checked={checked} available={available} muted={muted} onClose={() => setSheet(null)} />}
-      {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} holiday={holiday} today={today} onClose={() => setSheet(null)} />}
+      {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} holiday={holiday} today={today} onClose={() => setSheet(null)}
+        unlockNote={focus && next ? `${next.at - days} more great day${next.at - days === 1 ? '' : 's'} to unlock ${next.label}` : null} />}
+      {sheet === 'family' && (
+        <div className="km-sheet" role="dialog" aria-label="Family goal">
+          <div className="km-sheet-head"><h2><FamilyFaces className="big" /> Family goal</h2><button className="km-close" onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
+          <FamilyGoal state={state} />
+          <p className="km-hint">Every part of the day anyone finishes counts. You're on the same team!</p>
+        </div>
+      )}
     </div>
   );
 }
