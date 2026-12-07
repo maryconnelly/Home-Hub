@@ -117,9 +117,10 @@ function DeadlineTimer({ time, muted }) {
   );
 }
 
-// Four colorful faces huddled together. The single 👨‍👩‍👧‍👦 emoji is drawn as gray silhouettes on newer Apple devices.
+// The family goal's icon: a blonde girl with pigtails and a blonde boy, side by side (Apple draws the 🏼 kids blonde).
+// The single 👨‍👩‍👧‍👦 emoji is drawn as gray silhouettes on newer Apple devices.
 const FamilyFaces = ({ className = '' }) => (
-  <span className={`km-faces ${className}`} aria-hidden="true"><span>👩</span><span>👨</span><span>👧</span><span>👦</span></span>
+  <span className={`km-faces ${className}`} aria-hidden="true"><span>👧🏼</span><span>👦🏼</span></span>
 );
 
 function FamilyGoal({ state }) {
