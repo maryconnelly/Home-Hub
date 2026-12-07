@@ -434,12 +434,14 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
 
       {float && <span key={float.id} className="km-float" onAnimationEnd={() => setFloat(null)}>{float.text}</span>}
 
-      {/* Focus layout: the chore card, with every other chore as a small picture chip beside it. */}
+      {/* Focus layout: the chore being done now as a big tile in the middle, and the rest of this part of the day
+          "on deck" down the right side of the screen (tap one to do it next). */}
       {focus ? (
-        <div className="km-focus-row">
+        <>
           <div className="km-focus-card">{card}</div>
           {(left.length > 1 || done.length > 0) && (
-            <div className="km-chips" role="group" aria-label="Your other chores">
+            <aside className="km-ondeck" aria-label="On deck">
+              {left.length > 1 && <span className="km-ondeck-label">On deck</span>}
               {left.filter((c) => c !== current).map((c) => {
                 const { label } = splitPicture(c.name);
                 return (
@@ -449,20 +451,20 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
                   </button>
                 );
               })}
+              {done.length > 0 && <span className="km-ondeck-label">Done ✓</span>}
               {done.map((c) => {
                 const { label } = splitPicture(c.name);
                 return (
                   <span key={c.id} className="km-chip done" title={label}>
-                    <span className="km-chip-check">✓</span>
                     <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
                     <button type="button" className="km-undo" title="Oops, not done yet" aria-label={`Undo ${label}`}
                       onClick={() => setChoreDone(state, update, c, today, false)}>↩</button>
                   </span>
                 );
               })}
-            </div>
+            </aside>
           )}
-        </div>
+        </>
       ) : (
       <>
       {/* Sideways on a tablet: the chore card on the left, everything else on the right. Upright, the wrappers vanish. */}
