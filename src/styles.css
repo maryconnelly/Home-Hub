@@ -825,6 +825,9 @@ body.km-open { overflow: hidden; }
 .km-avatars button:disabled { cursor: not-allowed; }
 .km-avatars .locked { filter: grayscale(1) brightness(0.4); opacity: 0.4; }
 .km-avatars small { font-size: 0.7rem; color: #666; }
+.km-holiday-label { margin: 0 0 6px; font-weight: 800; font-size: 0.95rem; }
+.km-avatars-holiday { margin-bottom: 14px; }
+.km-avatars-holiday button { background: #fff7e0; }
 .km-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .km-themes button { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border: 3px solid transparent; border-radius: 18px; padding: 0; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; background: #ddd; color: #1f2a44; }
 .km-themes button.on { border-color: #1f2a44; }

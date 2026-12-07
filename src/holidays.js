@@ -28,6 +28,7 @@ export const HOLIDAYS = [
     id: 'valentines', name: "Valentine's Day", emoji: '❤️',
     when: (y) => [key(y, 2, 1), key(y, 2, 14)],
     confetti: ['#ff4d6d', '#ff8fab', '#ffb3c6', '#ffffff', '#c9184a'], shapes: ['❤️', '💕', '💖'],
+    avatars: ['🧸', '💘', '🦄', '😻', '🐻', '🌹', '💌', '🦢'],
     stickers: ['❤️', '💕', '💌', '🌹', '🧁', '🍫', '💝', '🌷', '🐻', '💖'],
     games: {
       fall: { items: ['❤️', '💕', '❤️', '💖'], title: 'Catch the hearts!', icon: '💕' },
@@ -40,6 +41,7 @@ export const HOLIDAYS = [
     id: 'stpatricks', name: "St. Patrick's Day", emoji: '🍀',
     when: (y) => [key(y, 3, 1), key(y, 3, 17)],
     confetti: ['#2b9348', '#55a630', '#80b918', '#ffd60a', '#ffffff'], shapes: ['🍀', '☘️', '🌈'],
+    avatars: ['🍀', '🐸', '🌈', '🎩', '🐉', '🐢', '🐛', '💰'],
     stickers: ['🍀', '🌈', '💰', '🎩', '💚', '☘️', '🐸', '🌟', '🐞', '🥔'],
     games: {
       fall: { items: ['🍀', '💰', '🍀', '🌈'], title: 'Catch the lucky clovers!', icon: '🍀' },
@@ -53,6 +55,7 @@ export const HOLIDAYS = [
     id: 'easter', name: 'Easter', emoji: '🐣',
     when: (y) => { const e = easter(y); return [toKey(addDays(e, -14)), toKey(e)]; },
     confetti: ['#ffd6e8', '#c8f7c5', '#fff3b0', '#cde7ff', '#e4d4ff'], shapes: ['🥚', '🌷', '🐣'],
+    avatars: ['🐰', '🐣', '🐥', '🐑', '🦋', '🌷', '🥚', '🐔'],
     stickers: ['🐣', '🐰', '🥚', '🌷', '🐥', '🌸', '🥕', '🐑', '🦋', '🌼'],
     games: {
       fall: { items: ['🥚', '🌸', '🥚', '🌼'], title: 'Catch the eggs!', icon: '🥚' },
@@ -65,6 +68,7 @@ export const HOLIDAYS = [
     id: 'july4', name: 'Fourth of July', emoji: '🎆',
     when: (y) => [key(y, 6, 27), key(y, 7, 4)],
     confetti: ['#d62828', '#ffffff', '#1d4ed8', '#ffd60a'], shapes: ['⭐', '🎆', '🎇'],
+    avatars: ['🦅', '🗽', '🎆', '🍉', '🌭', '🦸', '🍦', '🇺🇸'],
     stickers: ['🎆', '🇺🇸', '🎇', '⭐', '🍉', '🌭', '🦅', '🍦', '🗽', '🎉'],
     games: {
       fall: { items: ['⭐', '🎆', '⭐', '🎇'], title: 'Catch the fireworks!', icon: '🎆' },
@@ -77,6 +81,7 @@ export const HOLIDAYS = [
     id: 'halloween', name: 'Halloween', emoji: '🎃',
     when: (y) => [key(y, 10, 1), key(y, 10, 31)],
     confetti: ['#ff7b00', '#ffb000', '#7b2cbf', '#9ef01a', '#1b1b1b'], shapes: ['🎃', '🦇', '🍬'],
+    avatars: ['🎃', '👻', '🧛', '🧙', '🦇', '🧟', '🕷️', '🦉'],
     stickers: ['🎃', '👻', '🦇', '🍬', '🍭', '🕷️', '🦉', '🌕', '🧙', '🍫'],
     games: {
       fall: { items: ['🍬', '🍭', '🍬', '🍫'], title: 'Catch the candy!', icon: '🍬' },
@@ -89,6 +94,7 @@ export const HOLIDAYS = [
     id: 'thanksgiving', name: 'Thanksgiving', emoji: '🦃',
     when: (y) => [key(y, 11, 1), toKey(thanksgiving(y))],
     confetti: ['#d9480f', '#f08c00', '#fcc419', '#a0522d', '#e8590c'], shapes: ['🍂', '🍁'],
+    avatars: ['🦃', '🥧', '🌽', '🍂', '🦔', '🐿️', '🦉', '🍁'],
     stickers: ['🦃', '🍂', '🍁', '🥧', '🌽', '🍎', '🎃', '🥔', '🌻', '🍗'],
     games: {
       fall: { items: ['🍂', '🍁', '🍂', '🍁'], title: 'Catch the leaves!', icon: '🍂' },
@@ -101,6 +107,7 @@ export const HOLIDAYS = [
     id: 'christmas', name: 'Christmas', emoji: '🎄',
     when: (y) => [toKey(addDays(thanksgiving(y), 1)), key(y, 12, 26)],
     confetti: ['#d62828', '#2b9348', '#ffffff', '#ffd60a', '#e5383b'], shapes: ['❄️', '⭐', '🎄'],
+    avatars: ['🎅', '🤶', '🧝', '🦌', '⛄', '🐧', '🎄', '🧸'],
     stickers: ['🎄', '⛄', '🎁', '🦌', '🔔', '🍪', '🧦', '❄️', '🕯️', '🎅'],
     games: {
       fall: { items: ['❄️', '⭐', '❄️', '🎁'], title: 'Catch the snowflakes!', icon: '❄️' },
@@ -139,3 +146,11 @@ export function currentHoliday(state, dateKey = todayKey()) {
 export const seasonId = (holiday, dateKey = todayKey()) => `${holiday.id}-${fromKey(dateKey).getFullYear()}`;
 export const usesHoliday = (kid, holiday, dateKey) => Boolean(holiday) && kid.holidayOff !== seasonId(holiday, dateKey);
 export const kidTheme = (kid, holiday, dateKey) => (usesHoliday(kid, holiday, dateKey) ? holiday.id : kid.theme || 'sky');
+
+// A holiday buddy (🎅, 🎃…) only lasts for its season: `kid.holidayAvatar` is { season, emoji }, and once the
+// season is over the kid's usual buddy comes back on its own.
+export function kidAvatar(kid, holiday, dateKey = todayKey()) {
+  const h = kid.holidayAvatar;
+  return holiday && h && h.season === seasonId(holiday, dateKey) ? h.emoji : kid.avatar || '🙂';
+}
+export const avatarNow = (state, kid) => kidAvatar(kid, currentHoliday(state));

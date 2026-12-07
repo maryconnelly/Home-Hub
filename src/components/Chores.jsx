@@ -6,6 +6,7 @@ import { FamilyTablet } from './Gate.jsx';
 import KidMode from './KidMode.jsx';
 import KidRewards from './KidRewards.jsx';
 import { PicturePicker } from './ChorePicture.jsx';
+import { avatarNow } from '../holidays.js';
 
 // Days are stored as getDay() numbers: 0 = Sunday … 6 = Saturday.
 const LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -282,7 +283,7 @@ function KidSettings({ kid, state, update }) {
         <div className="avatar-row">
           {AVATARS.map(([emoji, at]) => (
             <button key={emoji} type="button" className={kid.avatar === emoji ? 'on' : ''} disabled={!unlocked(kid, days, at)}
-              onClick={() => patch({ avatar: emoji })} title={unlocked(kid, days, at) ? undefined : `Unlocks after ${at} great days`}>{emoji}</button>
+              onClick={() => patch({ avatar: emoji, holidayAvatar: null })} title={unlocked(kid, days, at) ? undefined : `Unlocks after ${at} great days`}>{emoji}</button>
           ))}
         </div>
       </div>
@@ -409,7 +410,7 @@ function KidChart({ kid, chores, section, sectionLabel, date, today, checked, st
   return (
     <div className={`panel kid-panel ${kid.id === 'kid2' ? 'kid-b' : 'kid-a'}`}>
       <div className="panel-head">
-        <span className="kid-avatar" aria-hidden="true">{kid.avatar || '🙂'}</span>
+        <span className="kid-avatar" aria-hidden="true">{avatarNow(state, kid)}</span>
         <input
           className="plain title-input"
           value={kid.name}

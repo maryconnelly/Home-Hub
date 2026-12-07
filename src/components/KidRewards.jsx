@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { newId } from '../store.js';
 import { addDays, fmtMonthDay, fromKey, todayKey, toKey } from '../dates.js';
-import { holidayOn, holidaysEnabled, nextHoliday } from '../holidays.js';
+import { avatarNow, holidayOn, holidaysEnabled, nextHoliday } from '../holidays.js';
 import { activePauses, choreStart, familyProgress, fmtPauseUntil, kidStyle, screenExtras, starBalance, tvPrice } from '../kids.js';
 
 // A number box that can be cleared while typing. The number is saved when you leave the box (or press Enter);
@@ -121,7 +121,7 @@ export default function KidRewards({ state, update }) {
             const b = starBalance(state, k.id);
             return (
               <div key={k.id} className="star-balance">
-                <span>{k.avatar || '🙂'} {k.name}</span>
+                <span>{avatarNow(state, k)} {k.name}</span>
                 <strong>⭐ {b.available}</strong>
                 <button className="link-btn" onClick={() => bonus(k.id)} title="Give a bonus star for great effort">+1 bonus</button>
               </div>
