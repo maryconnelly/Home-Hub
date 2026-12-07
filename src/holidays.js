@@ -1,6 +1,7 @@
 // Holiday looks for kid mode. Around each holiday the kids' world, game pieces, stickers and confetti switch to a
 // holiday version on their own (a grown-up can turn this off). Each kid can still go back to their usual world.
-// Every emoji here exists on iOS 12, so the family iPad can show them all.
+// Every emoji here exists on iOS 12, so the family iPad can show them all. 🎆 and 🎇 are drawn as square pictures,
+// so they only go on cards and stickers, never anywhere they float on their own (falling, confetti, buddies).
 import { addDays, fromKey, todayKey, toKey } from './dates.js';
 
 const key = (y, m, d) => toKey(new Date(y, m - 1, d));
@@ -67,14 +68,14 @@ export const HOLIDAYS = [
   {
     id: 'july4', name: 'Fourth of July', emoji: '🎆',
     when: (y) => [key(y, 6, 27), key(y, 7, 4)],
-    confetti: ['#d62828', '#ffffff', '#1d4ed8', '#ffd60a'], shapes: ['⭐', '🎆', '🎇'],
-    avatars: ['🦅', '🗽', '🎆', '🍉', '🌭', '🦸', '🍦', '🇺🇸'],
+    confetti: ['#d62828', '#ffffff', '#1d4ed8', '#ffd60a'], shapes: ['⭐', '🎉', '✨'],
+    avatars: ['🦅', '🗽', '🎉', '🍉', '🌭', '🦸', '🍦', '🇺🇸'],
     stickers: ['🎆', '🇺🇸', '🎇', '⭐', '🍉', '🌭', '🦅', '🍦', '🗽', '🎉'],
     games: {
-      fall: { items: ['⭐', '🎆', '⭐', '🎇'], title: 'Catch the fireworks!', icon: '🎆' },
+      fall: { items: ['⭐', '🌟', '⭐', '✨'], title: 'Catch the stars!', icon: '🌟' },
       critters: ['🦅', '🐶', '🐿️', '🐻', '🐸', '🦝'],
       box: '🧺', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🌽'],
-      pairs: ['🎆', '🇺🇸', '🍉', '🌭', '🦅', '🍦', '🍔', '🗽'], back: '⭐',
+      pairs: ['🍉', '🇺🇸', '🎆', '🌭', '🦅', '🍦', '🍔', '🗽'], back: '⭐',
     },
   },
   {

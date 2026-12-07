@@ -73,7 +73,7 @@ function Snow({ muted, onScore, big, pack }) {
   };
   return (
     <div className="kg-field">
-      {big && <p className="kg-rule">Catch {pack?.fall.icon || '⭐'} — not 💣!</p>}
+      {big && <p className="kg-rule">Catch {pack ? [...new Set(pack.fall.items)].join(' ') : '⭐'} — not 💣!</p>}
       {flakes.map((f) => (
         <button key={f.id} type="button" className="kg-floater kg-fall" aria-label={f.bomb ? 'Bomb' : 'Star'}
           style={{ left: `${f.left}%`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }} {...onPress((e) => grab(f, e))}
