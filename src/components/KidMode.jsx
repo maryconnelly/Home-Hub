@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { todayKey } from '../dates.js';
+import { fromKey, todayKey } from '../dates.js';
 import { newId } from '../store.js';
 import { confetti, play, setConfettiTheme } from '../celebrate.js';
 import { PRESS_EVENTS, onHold } from '../compat.js';
@@ -9,7 +9,7 @@ import RewardGame from './KidGames.jsx';
 import { avatarNow, currentHoliday, kidAvatar, kidTheme, seasonId, usesHoliday } from '../holidays.js';
 import {
   AVATARS, SECTIONS, THEMES, checkKey, deadlineToday, fmtDeadline, checkedSet, choresDue, currentSection, doneDays, familyProgress, kidStyle, nextUnlock,
-  earnsBySection, fmtMinutes, fmtPauseUntil, gameLevel, requestReward, rewardPause, requestTv, screenStatus, screenWindow, setScreenExtra, tvPrice, tvToday, setChoreDone, splitPicture, starBalance, starsFor, stepsDone, stickerFor, streakInfo, unlocked, weekChart,
+  catchUpDays, dayName, earnsBySection, fmtMinutes, fmtPauseUntil, gameLevel, requestReward, rewardPause, requestTv, screenStatus, screenWindow, setScreenExtra, tvPrice, tvToday, setChoreDone, splitPicture, starBalance, starsFor, stepsDone, stickerFor, streakInfo, unlocked, weekChart,
 } from '../kids.js';
 
 const WEEK_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -378,7 +378,7 @@ const DECK_GROUP_GAP = 14;
 const DECK_WIDTH = 2 * DECK_COL + DECK_GAP; // room kept on the right: two full columns; more columns shrink to fit it
 const SIDE_ROOM = DECK_WIDTH + 36; // padding on both sides of the middle tile, so it stays centered
 
-function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras, focus }) {
+function StarsBody({ state, update, kid, today, past = false, section, due, checked, muted, available, openShop, onSectionDone, extras, focus }) {
   const [focusId, setFocusId] = useState(null);
   const [float, setFloat] = useState(null); // "+2 ⭐" bubble
   const doneBtn = useRef(null);
@@ -448,7 +448,7 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
               ))}
             </ol>
           )}
-          {current.deadline && <DeadlineTimer key={`dl-${current.id}`} time={current.deadline} muted={muted} />}
+          {current.deadline && !past && <DeadlineTimer key={`dl-${current.id}`} time={current.deadline} muted={muted} />}
           {current.minutes > 0 && <Timer key={current.id} minutes={current.minutes} muted={muted} />}
           {steps.length > 0 ? (
             <button ref={doneBtn} type="button" className="km-done" onClick={() => (stepIndex < 0 ? finish(current) : doStep(stepIndex))}>
@@ -492,7 +492,7 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
                       return (
                         <button key={c.id} type="button" className="km-chip" onClick={() => setFocusId(c.id)} title={label}>
                           <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
-                          {c.deadline && <span className="km-chip-due">⏰</span>}
+                          {c.deadline && !past && <span className="km-chip-due">⏰</span>}
                         </button>
                       );
                     })}
@@ -538,7 +538,7 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
               return (
                 <button key={c.id} type="button" className="km-tile" onClick={() => setFocusId(c.id)}>
                   <ChorePic chore={c} className="km-tile-pic" fallback="⭐" /><span>{label}</span>
-                  {c.deadline && <span className="km-tile-due">⏰ {fmtDeadline(c.deadline)}</span>}
+                  {c.deadline && !past && <span className="km-tile-due">⏰ {fmtDeadline(c.deadline)}</span>}
                 </button>
               );
             })}
@@ -736,12 +736,16 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const checked = checkedSet(state);
   const style = kidStyle(kid);
   const muted = Boolean(kid.muted);
-  const due = choresDue(state.chores, kid.id, today, section);
+  // Catching up: `day` is the day whose chores are on screen (an earlier day while catching up, otherwise today).
+  const [catchUp, setCatchUp] = useState(null); // 'YYYY-MM-DD' while finishing an earlier day
+  const day = catchUp || today;
+  const behind = catchUpDays(state, kid.id, today, checked);
+  const due = choresDue(state.chores, kid.id, day, section);
   const { available } = starBalance(state, kid.id);
   const { streak, paused } = streakInfo(state, kid.id, checked);
   const days = doneDays(state, kid.id, checked);
   const next = nextUnlock(kid, days);
-  const sectionsWithChores = SECTIONS.filter(([id]) => choresDue(state.chores, kid.id, today, id).length);
+  const sectionsWithChores = SECTIONS.filter(([id]) => choresDue(state.chores, kid.id, day, id).length);
 
   // Kid mode covers the page; go full screen too when the browser allows it.
   useEffect(() => {
@@ -753,12 +757,24 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
     };
   }, []);
 
-  // Switching kids closes any open sheet; the chore card starts fresh for the new kid.
-  useEffect(() => setSheet(null), [kid.id]);
+  // Switching kids closes any open sheet and goes back to today; the chore card starts fresh for the new kid.
+  useEffect(() => { setSheet(null); setCatchUp(null); }, [kid.id]);
+
+  // Open an earlier day on its first part of the day with chores left; with several days behind, pick one first.
+  const openCatchUp = (key) => {
+    const first = SECTIONS.find(([id]) => choresDue(state.chores, kid.id, key, id).some((c) => !checked.has(checkKey(c.id, key))));
+    setCatchUp(key);
+    if (first) setSection(first[0]);
+    setSheet(null);
+  };
+  const startCatchUp = () => (behind.length === 1 ? openCatchUp(behind[0].key) : setSheet('catchup'));
+  const backToToday = () => { setCatchUp(null); setSection(currentSection()); };
+  const leftBehind = behind.reduce((n, b) => n + b.left, 0);
 
   // Finishing a whole part of the day earns one quick game (once per part of the day, after the confetti settles).
   useEffect(() => () => clearTimeout(gameTimer.current), []);
   const onSectionDone = () => {
+    if (catchUp) return; // games are for finishing today's chores
     const k = `${kid.id}|${today}|${section}`;
     if (gamesPlayed.has(k)) return;
     gamesPlayed.add(k);
@@ -766,10 +782,16 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   };
 
   const patchKid = (p) => update('kids', (ks) => ks.map((k) => (k.id === kid.id ? { ...k, ...p } : k)));
-  const sectionLeft = (id) => choresDue(state.chores, kid.id, today, id).filter((c) => !checked.has(checkKey(c.id, today))).length;
+  const sectionLeft = (id) => choresDue(state.chores, kid.id, day, id).filter((c) => !checked.has(checkKey(c.id, day))).length;
 
+  const catchUpButton = !catchUp && leftBehind > 0 && (
+    <button type="button" className="km-catchup-btn" onClick={startCatchUp}>
+      📅 <span><strong>Catch up</strong><small>{behind.length === 1 ? `${dayName(behind[0].key, today)}: ${leftBehind} left` : `${leftBehind} left from earlier days`}</small></span>
+    </button>
+  );
   const extras = (
     <>
+      {catchUpButton}
       <TvButton state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
       <FamilyGoal state={state} />
       {next && <p className="km-unlock">{next.at - days} more great day{next.at - days === 1 ? '' : 's'} to unlock {next.label}</p>}
@@ -793,10 +815,17 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
         <HoldToExit onExit={onExit} />
       </header>
 
+      {catchUp && (
+        <div className="km-catchup-banner" role="status">
+          <span>📅 Catching up on <strong>{dayName(catchUp, today)}</strong> {fromKey(catchUp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+          <button type="button" className="km-btn" onClick={backToToday}>Back to today</button>
+        </div>
+      )}
+
       <div className="km-sections" role="group" aria-label="Time of day">
         {(sectionsWithChores.length ? sectionsWithChores : SECTIONS).map(([id, label]) => (
           <button key={id} type="button" className={section === id ? 'on' : ''} aria-pressed={section === id} onClick={() => setSection(id)}>
-            {label}{sectionLeft(id) === 0 && choresDue(state.chores, kid.id, today, id).length > 0 && ' ✓'}
+            {label}{sectionLeft(id) === 0 && choresDue(state.chores, kid.id, day, id).length > 0 && ' ✓'}
           </button>
         ))}
       </div>
@@ -806,6 +835,9 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
         <aside className="km-siderail" aria-label="Stars and rewards">
           {style === 'stars' && <RailButton icon="⭐" text={`${available} star${available === 1 ? '' : 's'}`} ready={goalReady(state, kid, available)} onClick={() => setSheet('shop')} title="Reward shop" />}
           {streak > 0 && <RailButton icon="🔥" text={`${streak} day${streak === 1 ? '' : 's'}${paused ? ' ⏸' : ''}`} title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'} />}
+          {!catchUp && leftBehind > 0 && (
+            <RailButton icon="📅" text={behind.length === 1 ? `${dayName(behind[0].key, today)}: ${leftBehind} left` : `Catch up: ${leftBehind} left`} onClick={startCatchUp} title="Finish chores from earlier days" />
+          )}
           <ShowRail state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
           <FamilyRail state={state} onOpen={() => setSheet('family')} />
         </aside>
@@ -815,10 +847,10 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
         {due.length === 0 ? (
           <div className="km-card km-alldone"><div className="km-big-emoji">😎</div><h2>Nothing to do right now!</h2></div>
         ) : style === 'stars' ? (
-          <StarsBody key={`${kid.id}-${section}`} state={state} update={update} kid={kid} today={today} section={section} due={due} checked={checked} muted={muted}
+          <StarsBody key={`${kid.id}-${day}-${section}`} state={state} update={update} kid={kid} today={day} past={Boolean(catchUp)} section={section} due={due} checked={checked} muted={muted}
             available={available} openShop={() => setSheet('shop')} onSectionDone={onSectionDone} extras={extras} focus={focus} />
         ) : (
-          <StickersBody state={state} update={update} kid={kid} today={today} stickers={holidayLook?.stickers} due={due} checked={checked} muted={muted} onSectionDone={onSectionDone} />
+          <StickersBody state={state} update={update} kid={kid} today={day} stickers={holidayLook?.stickers} due={due} checked={checked} muted={muted} onSectionDone={onSectionDone} />
         )}
         {!focus && !(due.length > 0 && style === 'stars') && extras}
       </main>
@@ -829,6 +861,21 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
       {sheet === 'tv' && <TvSheet state={state} update={update} kid={kid} today={today} checked={checked} available={available} muted={muted} onClose={() => setSheet(null)} />}
       {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} holiday={holiday} today={today} onClose={() => setSheet(null)}
         unlockNote={focus && next ? `${next.at - days} more great day${next.at - days === 1 ? '' : 's'} to unlock ${next.label}` : null} />}
+      {sheet === 'catchup' && (
+        <div className="km-sheet" role="dialog" aria-label="Catch up">
+          <div className="km-sheet-head"><h2>📅 Catch up</h2><button className="km-close" onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
+          <p className="km-hint">Pick a day to finish the chores you missed.</p>
+          <div className="km-catchup-days">
+            {behind.map((b) => (
+              <button key={b.key} type="button" className="km-catchup-day" onClick={() => openCatchUp(b.key)}>
+                <strong>{dayName(b.key, today)}</strong>
+                <span>{fromKey(b.key).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                <small>{b.left} left</small>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {sheet === 'family' && (
         <div className="km-sheet" role="dialog" aria-label="Family goal">
           <div className="km-sheet-head"><h2><FamilyFaces className="big" /> Family goal</h2><button className="km-close" onClick={() => setSheet(null)} aria-label="Close">✕</button></div>

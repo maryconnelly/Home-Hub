@@ -95,6 +95,30 @@ export function setChoreDone(state, update, chore, dateKey, done) {
   }
 }
 
+/* ---------- Catching up on earlier days ---------- */
+
+// How many days back kids can go to finish chores they missed (a grown-up setting; 0 turns it off).
+// Late chores count like any other: their stars, the streak, the week's stickers and the family goal all update.
+export const CATCH_UP_OPTIONS = [[0, 'Off'], [1, 'Yesterday'], [3, 'The last 3 days'], [7, 'The last week']];
+export const catchUpLimit = (state) => ((state.choreSettings || [])[0] || {}).catchUpDays ?? 3;
+
+// Earlier days (most recent first) that still have chores left: [{ key, left }].
+export function catchUpDays(state, kidId, today = todayKey(), checked = checkedSet(state)) {
+  const out = [];
+  const start = choreStart(state);
+  for (let i = 1; i <= catchUpLimit(state); i++) {
+    const key = toKey(addDays(fromKey(today), -i));
+    if (start && key < start) break;
+    const left = choresDue(state.chores, kidId, key).filter((c) => !checked.has(checkKey(c.id, key))).length;
+    if (left) out.push({ key, left });
+  }
+  return out;
+}
+
+// "Yesterday", or the weekday ("Sunday") for days further back.
+export const dayName = (key, today = todayKey()) =>
+  (toKey(addDays(fromKey(today), -1)) === key ? 'Yesterday' : fromKey(key).toLocaleDateString(undefined, { weekday: 'long' }));
+
 export function stepsDone(state, choreId, dateKey) {
   return new Set((state.stepChecks || []).filter((s) => s.choreId === choreId && s.date === dateKey).map((s) => s.step));
 }
