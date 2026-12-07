@@ -1204,6 +1204,11 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
   box-shadow: 0 3px 0 rgb(0 0 0 / 0.08); }
 button.km-railbtn { cursor: pointer; }
 .km-rail-icon { font-size: 1.9rem; line-height: 1.1; }
+.km-faces { display: inline-flex; align-items: center; vertical-align: middle; }
+.km-faces > span { font-size: 1.1em; line-height: 1; }
+.km-faces > span + span { margin-left: -0.12em; }
+.km-faces.big { font-size: 1.6rem; }
+.km-rail-icon .km-faces.big { font-size: 1.35rem; justify-content: center; padding: 3px 0 1px; }
 .km-railbtn.ready { background: #fff6c2; box-shadow: 0 0 0 3px #ffd23f, 0 3px 0 rgb(0 0 0 / 0.08); animation: km-pulse 1.6s ease-in-out infinite; }
 .km-minibar { display: block; height: 6px; border-radius: 6px; background: rgb(0 0 0 / 0.1); overflow: hidden; margin-top: 2px; }
 .km-minibar > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffd23f, #ff9f1c); }

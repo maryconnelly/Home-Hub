@@ -117,13 +117,18 @@ function DeadlineTimer({ time, muted }) {
   );
 }
 
+// Four colorful faces huddled together. The single 👨‍👩‍👧‍👦 emoji is drawn as gray silhouettes on newer Apple devices.
+const FamilyFaces = ({ className = '' }) => (
+  <span className={`km-faces ${className}`} aria-hidden="true"><span>👩</span><span>👨</span><span>👧</span><span>👦</span></span>
+);
+
 function FamilyGoal({ state }) {
   const goal = familyProgress(state);
   if (!goal) return null;
   return (
     <div className={`km-family ${goal.reached ? 'reached' : ''}`}>
       <div className="km-family-head">
-        <span>👨‍👩‍👧‍👦 Family goal: <strong>{goal.reward}</strong></span>
+        <span><FamilyFaces /> Family goal: <strong>{goal.reward}</strong></span>
         <span>{goal.reached ? '🎉 We did it!' : `${goal.done} / ${goal.target} ⭐ parts of the day`}</span>
       </div>
       <div className="km-bar"><span style={{ width: `${(goal.done / goal.target) * 100}%` }} /></div>
@@ -547,7 +552,7 @@ function ShowRail({ state, kid, today, checked, onOpen }) {
 function FamilyRail({ state, onOpen }) {
   const goal = familyProgress(state);
   if (!goal) return null;
-  return <RailButton icon="👨‍👩‍👧‍👦" text={goal.reached ? 'We did it!' : `${goal.done} / ${goal.target}`} bar={goal.done / goal.target} ready={goal.reached} onClick={onOpen} title={`Family goal: ${goal.reward}`} />;
+  return <RailButton icon={<FamilyFaces className="big" />} text={goal.reached ? 'We did it!' : `${goal.done} / ${goal.target}`} bar={goal.done / goal.target} ready={goal.reached} onClick={onOpen} title={`Family goal: ${goal.reward}`} />;
 }
 
 // The gold star that pops onto a little kid's finished chore, with twinkling sparkles around it.
@@ -773,7 +778,7 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
         unlockNote={focus && next ? `${next.at - days} more great day${next.at - days === 1 ? '' : 's'} to unlock ${next.label}` : null} />}
       {sheet === 'family' && (
         <div className="km-sheet" role="dialog" aria-label="Family goal">
-          <div className="km-sheet-head"><h2>👨‍👩‍👧‍👦 Family goal</h2><button className="km-close" onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
+          <div className="km-sheet-head"><h2><FamilyFaces className="big" /> Family goal</h2><button className="km-close" onClick={() => setSheet(null)} aria-label="Close">✕</button></div>
           <FamilyGoal state={state} />
           <p className="km-hint">Every part of the day anyone finishes counts. You're on the same team!</p>
         </div>
