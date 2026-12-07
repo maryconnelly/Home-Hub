@@ -356,6 +356,9 @@ function GoalBar({ state, kid, available, onShop }) {
   );
 }
 
+const DECK_ROWS = 3; // tiles per On deck column
+const DECK_COL = 120; // px, matches .km-deck-grid columns
+
 function StarsBody({ state, update, kid, today, section, due, checked, muted, available, openShop, onSectionDone, extras, focus }) {
   const [focusId, setFocusId] = useState(null);
   const [float, setFloat] = useState(null); // "+2 ⭐" bubble
@@ -389,6 +392,12 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
     update('stepChecks', (ss) => [...(ss || []), { choreId: current.id, date: today, step: i }]);
     play('step', muted);
   }
+
+  // On deck / Done tiles stack at most 3 high; more start a new column. The middle tile makes room for the columns.
+  const others = left.filter((c) => c !== current);
+  const deckCols = Math.ceil(others.length / DECK_ROWS) + Math.ceil(done.length / DECK_ROWS);
+  const deckGroups = (others.length > 0 ? 1 : 0) + (done.length > 0 ? 1 : 0);
+  const deckWidth = deckCols ? 12 + deckCols * DECK_COL + (deckCols - deckGroups) * 8 + (deckGroups - 1) * 14 + 20 : undefined;
 
   const card = !current ? (
         <div className="km-card km-alldone">
@@ -429,49 +438,66 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
         </div>
       );
 
+  const progress = (
+    <div className="km-progress">
+      <div className="km-track">
+        <span className="km-rocket" style={{ left: `calc(${due.length ? (done.length / due.length) * 100 : 0}% - 18px)` }}>🚀</span>
+      </div>
+      <span className="km-count">{done.length} of {due.length}</span>
+    </div>
+  );
+
   return (
     <>
-      <div className="km-progress">
-        <div className="km-track">
-          <span className="km-rocket" style={{ left: `calc(${due.length ? (done.length / due.length) * 100 : 0}% - 18px)` }}>🚀</span>
-        </div>
-        <span className="km-count">{done.length} of {due.length}</span>
-      </div>
+      {!focus && progress}
 
       {float && <span key={float.id} className="km-float" onAnimationEnd={() => setFloat(null)}>{float.text}</span>}
 
       {/* Focus layout: the chore being done now as a big tile in the middle, and the rest of this part of the day
           "on deck" down the right side of the screen (tap one to do it next). */}
       {focus ? (
-        <>
+        <div className="km-focus-area" style={{ paddingRight: deckWidth }}>
+          {progress}
           <div className="km-focus-card">{card}</div>
-          {(left.length > 1 || done.length > 0) && (
+          {deckCols > 0 && (
             <aside className="km-ondeck" aria-label="On deck">
-              {left.length > 1 && <span className="km-ondeck-label">On deck</span>}
-              {left.filter((c) => c !== current).map((c) => {
-                const { label } = splitPicture(c.name);
-                return (
-                  <button key={c.id} type="button" className="km-chip" onClick={() => setFocusId(c.id)} title={label}>
-                    <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
-                    {c.deadline && <span className="km-chip-due">⏰</span>}
-                  </button>
-                );
-              })}
-              {done.length > 0 && <span className="km-ondeck-label">Done ✓</span>}
-              {done.map((c) => {
-                const { label } = splitPicture(c.name);
-                return (
-                  <span key={c.id} className="km-chip done" title={label}>
-                    <span className="km-chip-check">✓</span>
-                    <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
-                    <button type="button" className="km-undo" title="Oops, not done yet" aria-label={`Undo ${label}`}
-                      onClick={() => setChoreDone(state, update, c, today, false)}>↩</button>
-                  </span>
-                );
-              })}
+              {others.length > 0 && (
+                <div className="km-deck-group">
+                  <span className="km-ondeck-label">On deck</span>
+                  <div className="km-deck-grid">
+                    {others.map((c) => {
+                      const { label } = splitPicture(c.name);
+                      return (
+                        <button key={c.id} type="button" className="km-chip" onClick={() => setFocusId(c.id)} title={label}>
+                          <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
+                          {c.deadline && <span className="km-chip-due">⏰</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+              {done.length > 0 && (
+                <div className="km-deck-group">
+                  <span className="km-ondeck-label">Done ✓</span>
+                  <div className="km-deck-grid">
+                    {done.map((c) => {
+                      const { label } = splitPicture(c.name);
+                      return (
+                        <span key={c.id} className="km-chip done" title={label}>
+                          <span className="km-chip-check">✓</span>
+                          <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
+                          <button type="button" className="km-undo" title="Oops, not done yet" aria-label={`Undo ${label}`}
+                            onClick={() => setChoreDone(state, update, c, today, false)}>↩</button>
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </aside>
           )}
-        </>
+        </div>
       ) : (
       <>
       {/* Sideways on a tablet: the chore card on the left, everything else on the right. Upright, the wrappers vanish. */}
