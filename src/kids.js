@@ -279,10 +279,10 @@ export function nextUnlock(kid, days) {
 /* ---------- Stickers and the week ---------- */
 
 const STICKERS = ['🌟', '🦄', '🌈', '🍭', '🐞', '🦋', '🚗', '🦕', '🍓', '🎈', '🐳', '🌻', '🍩', '🚂', '🐥', '🎉'];
-export function stickerFor(choreId, dateKey) {
+export function stickerFor(choreId, dateKey, list = STICKERS) {
   let h = 0;
   for (const ch of choreId + dateKey) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  return STICKERS[h % STICKERS.length];
+  return list[h % list.length];
 }
 
 // Sunday-to-Saturday this week, with whether each day was finished, for the sticker chart.

@@ -42,6 +42,10 @@ export function play(name, muted) {
 const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const COLORS = ['#f6c343', '#ef6f6c', '#5bc0eb', '#9bc53d', '#c879ff', '#ff9f1c'];
 
+// Around a holiday, confetti takes the holiday's colors and a few pieces become little emoji (❄️, 🍂, ❤️).
+let theme = null;
+export function setConfettiTheme(holiday) { theme = holiday && { colors: holiday.confetti, shapes: holiday.shapes || [] }; }
+
 // Bursts confetti from a point (defaults to the middle of the screen). `big` rains it from the top instead.
 export function confetti({ x, y, big = false, pieces } = {}) {
   if (reduced()) return;
@@ -59,7 +63,10 @@ export function confetti({ x, y, big = false, pieces } = {}) {
     const startY = big ? -20 : oy;
     const dx = big ? (Math.random() - 0.5) * 200 : Math.cos(angle) * dist;
     const dy = big ? window.innerHeight + 40 : Math.sin(angle) * dist + 160;
-    p.style.cssText = `left:${startX}px;top:${startY}px;background:${COLORS[i % COLORS.length]};--dx:${dx}px;--dy:${dy}px;--rot:${Math.random() * 720 - 360}deg;`
+    const colors = theme?.colors || COLORS;
+    const shape = theme?.shapes.length && i % 4 === 0 ? theme.shapes[(i / 4) % theme.shapes.length] : null;
+    if (shape) { p.textContent = shape; p.className = 'emoji'; }
+    p.style.cssText = `left:${startX}px;top:${startY}px;background:${shape ? 'none' : colors[i % colors.length]};--dx:${dx}px;--dy:${dy}px;--rot:${Math.random() * 720 - 360}deg;`
       + `animation-duration:${big ? 1.8 + Math.random() * 1.4 : 0.9 + Math.random() * 0.5}s;animation-delay:${big ? Math.random() * 0.6 : 0}s;`
       + (Math.random() < 0.4 ? 'border-radius:50%;' : '');
     layer.appendChild(p);

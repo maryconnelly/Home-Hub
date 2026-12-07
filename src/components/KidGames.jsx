@@ -52,11 +52,13 @@ function Balloons({ muted, onScore, big }) {
 
 // Catch 10 falling snowflakes and stars; each one caught drifts back in from the top somewhere new.
 // Big kids: catch 12 stars, faster, and dodge the bombs (a bomb takes one point back, never ends the game).
-function Snow({ muted, onScore, big }) {
+// Around a holiday they catch the holiday's things instead (candy, leaves, hearts…).
+function Snow({ muted, onScore, big, pack }) {
+  const items = pack?.fall.items || (big ? ['⭐', '🌟'] : ['❄️', '⭐', '❄️', '🌟']);
   const make = (i) => {
     const bomb = big && Math.random() < 0.25;
     return { id: `${i}-${Math.random()}`, left: 4 + Math.random() * 84, dur: big ? 4.5 + Math.random() * 2 : 6.5 + Math.random() * 3, delay: -Math.random() * 5,
-      bomb, emoji: bomb ? '💣' : pick(big ? ['⭐', '🌟'] : ['❄️', '⭐', '❄️', '🌟']) };
+      bomb, emoji: bomb ? '💣' : pick(items) };
   };
   const [flakes, setFlakes] = useState(() => Array.from({ length: big ? 10 : 8 }, (_, i) => make(i)));
   const caught = useRef(0);
@@ -71,7 +73,7 @@ function Snow({ muted, onScore, big }) {
   };
   return (
     <div className="kg-field">
-      {big && <p className="kg-rule">Catch ⭐ — not 💣!</p>}
+      {big && <p className="kg-rule">Catch {pack?.fall.icon || '⭐'} — not 💣!</p>}
       {flakes.map((f) => (
         <button key={f.id} type="button" className="kg-floater kg-fall" aria-label={f.bomb ? 'Bomb' : 'Star'}
           style={{ left: `${f.left}%`, animationDuration: `${f.dur}s`, animationDelay: `${f.delay}s` }} {...onPress((e) => grab(f, e))}
@@ -88,7 +90,8 @@ function Snow({ muted, onScore, big }) {
 
 // Tap the critter when it peeks out of a hole, 8 times. Big kids: 10, faster, and don't tap the skunk (it takes a point back).
 const CRITTERS = ['🐰', '🐹', '🦔', '🐸', '🐿️', '🐻'];
-function Peekaboo({ muted, onScore, big }) {
+function Peekaboo({ muted, onScore, big, pack }) {
+  const critters = pack?.critters || CRITTERS;
   const skunkEmoji = useMemo(() => safeEmoji('🦨'), []); // older iPads have no skunk; they get a snake
   const speed = big ? 950 : 1300;
   const [at, setAt] = useState(null); // { hole, emoji, n, skunk }
@@ -100,12 +103,12 @@ function Peekaboo({ muted, onScore, big }) {
       let hole = rand(6);
       if (cur && hole === cur.hole) hole = (hole + 1 + rand(5)) % 6;
       const skunk = big && n > 0 && Math.random() < 0.28;
-      return { hole, emoji: skunk ? skunkEmoji : pick(CRITTERS), skunk, n: ++n };
+      return { hole, emoji: skunk ? skunkEmoji : pick(critters), skunk, n: ++n };
     });
     show();
     const t = setInterval(show, speed);
     return () => clearInterval(t);
-  }, [big, speed, skunkEmoji]);
+  }, [big, speed, skunkEmoji]); // eslint-disable-line react-hooks/exhaustive-deps
   const tap = (i) => {
     if (!at || at.hole !== i || bonked === at.n) return;
     setBonked(at.n);
@@ -130,8 +133,9 @@ function Peekaboo({ muted, onScore, big }) {
 
 // Open presents to find the hidden star, 3 times (they shuffle after each find).
 const SILLY = ['🙃', '🧦', '🐟', '🥦', '🦆', '🧸', '🍌'];
-function Presents({ muted, onScore }) {
-  const [round, setRound] = useState(() => ({ star: rand(6), silly: shuffle(SILLY), n: 0 }));
+function Presents({ muted, onScore, pack }) {
+  const silly = pack?.silly || SILLY;
+  const [round, setRound] = useState(() => ({ star: rand(6), silly: shuffle(silly), n: 0 }));
   const [open, setOpen] = useState(() => new Set());
   const found = useRef(0);
   const tap = (i) => {
@@ -141,13 +145,13 @@ function Presents({ muted, onScore }) {
     play('ding', muted);
     found.current += 1;
     onScore(found.current);
-    if (found.current < 3) setTimeout(() => { setOpen(new Set()); setRound({ star: rand(6), silly: shuffle(SILLY), n: round.n + 1 }); }, 1000);
+    if (found.current < 3) setTimeout(() => { setOpen(new Set()); setRound({ star: rand(6), silly: shuffle(silly), n: round.n + 1 }); }, 1000);
   };
   return (
     <div className="kg-presents">
       {Array.from({ length: 6 }, (_, i) => (
         <button key={`${round.n}-${i}`} type="button" className={`kg-present ${open.has(i) ? 'open' : ''}`} onClick={() => tap(i)} aria-label="Present">
-          {open.has(i) ? (i === round.star ? '⭐' : round.silly[i]) : '🎁'}
+          {open.has(i) ? (i === round.star ? '⭐' : round.silly[i]) : pack?.box || '🎁'}
         </button>
       ))}
     </div>
@@ -156,7 +160,7 @@ function Presents({ muted, onScore }) {
 
 // Big kids' version of Find the star: watch which box the star goes in, follow it while the boxes shuffle, then tap it.
 // Three rounds, each with more swaps. A wrong guess shows where it was and replays the round.
-function ShellGame({ muted, onScore }) {
+function ShellGame({ muted, onScore, pack }) {
   const BOXES = 4;
   const [round, setRound] = useState(0);
   const [slots, setSlots] = useState([0, 1, 2, 3]); // slots[box] = position
@@ -209,7 +213,7 @@ function ShellGame({ muted, onScore }) {
         {Array.from({ length: BOXES }, (_, box) => (
           <button key={box} type="button" className={`kg-shell-box ${open(box) ? 'open' : ''}`} style={{ left: `calc(${slots[box]} * 25% + 1.5%)` }}
             onClick={() => tap(box)} aria-label="Box">
-            {open(box) ? (box === star ? '⭐' : '💨') : '🎁'}
+            {open(box) ? (box === star ? '⭐' : '💨') : pack?.box || '🎁'}
           </button>
         ))}
       </div>
@@ -219,8 +223,8 @@ function ShellGame({ muted, onScore }) {
 
 // Flip cards to find all the matching pairs (4 pairs; big kids get 6).
 const PAIRS = ['🐶', '🐱', '🦄', '🐸', '🐵', '🐧', '🦁', '🐙', '🦋', '🐢'];
-function Memory({ muted, onScore, big }) {
-  const cards = useMemo(() => shuffle(shuffle(PAIRS).slice(0, big ? 6 : 4).flatMap((e) => [e, e])), [big]);
+function Memory({ muted, onScore, big, pack }) {
+  const cards = useMemo(() => shuffle(shuffle(pack?.pairs || PAIRS).slice(0, big ? 6 : 4).flatMap((e) => [e, e])), [big, pack]);
   const [up, setUp] = useState([]);
   const [matched, setMatched] = useState(() => new Set());
   const tap = (i) => {
@@ -242,7 +246,7 @@ function Memory({ muted, onScore, big }) {
         const shown = up.includes(i) || matched.has(e);
         return (
           <button key={i} type="button" className={`kg-card ${shown ? 'up' : ''} ${matched.has(e) ? 'matched' : ''}`} onClick={() => tap(i)} aria-label={shown ? e : 'Card'}>
-            <span className="kg-card-face">{shown ? e : '⭐'}</span>
+            <span className="kg-card-face">{shown ? e : pack?.back || '⭐'}</span>
           </button>
         );
       })}
@@ -324,11 +328,19 @@ function chooseGame() {
   return g;
 }
 
-export default function RewardGame({ muted, onClose, level = 'little' }) {
+// Holiday names and icons for the games that use a holiday's pieces (`pack` from holidays.js).
+const HOLIDAY_GAME = {
+  snow: (p) => ({ title: p.fall.title, icon: p.fall.icon }),
+  peekaboo: (p) => ({ icon: p.critters[0] }),
+  presents: (p) => ({ icon: p.box }),
+  memory: (p) => ({ icon: p.pairs[0] }),
+};
+
+export default function RewardGame({ muted, onClose, level = 'little', pack = null }) {
   const big = level === 'big';
   const [game] = useState(() => {
     const g = chooseGame();
-    return { ...g, ...g[big ? 'big' : 'little'] };
+    return { ...g, ...g[big ? 'big' : 'little'], ...(pack && HOLIDAY_GAME[g.id] ? HOLIDAY_GAME[g.id](pack) : {}) };
   });
   const [stage, setStage] = useState('intro'); // 'intro' | 'play' | 'won'
   const [score, setScore] = useState(0);
@@ -362,7 +374,7 @@ export default function RewardGame({ muted, onClose, level = 'little' }) {
               {Array.from({ length: game.goal }, (_, i) => <span key={i} className={i < score ? 'on' : ''} />)}
             </div>
           </div>
-          <Game muted={muted} onScore={onScore} big={big} />
+          <Game muted={muted} onScore={onScore} big={big} pack={pack} />
         </div>
       )}
       {stage === 'won' && (
