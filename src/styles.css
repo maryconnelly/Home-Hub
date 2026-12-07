@@ -1196,10 +1196,17 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
    goal as pills in the header, so the chart covers less than half the screen and the scene fills the rest. */
 .km-focus .km-head { padding: 8px 14px; gap: 8px; }
 .km-focus .km-avatar { width: 56px; height: 56px; font-size: 38px; }
-.km-hpill { display: inline-flex; flex-direction: column; align-items: stretch; gap: 3px; font-size: 0.95rem; padding: 6px 12px; cursor: pointer; white-space: nowrap; }
-.km-hpill.ready { background: #fff6c2; box-shadow: 0 0 0 3px #ffd23f, 0 2px 0 rgb(0 0 0 / 0.1); animation: km-pulse 1.6s ease-in-out infinite; }
-.km-minibar { display: block; height: 5px; border-radius: 5px; background: rgb(0 0 0 / 0.1); overflow: hidden; }
-.km-minibar > span { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, #ffd23f, #ff9f1c); }
+/* The left column: stars, streak, reward goal, show and family goal, each a tile that opens its sheet. */
+.km-siderail { position: fixed; left: 12px; top: 88px; bottom: 12px; width: 104px; z-index: 2; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; gap: 8px; padding: 2px 2px 8px; }
+.km-railbtn { flex-shrink: 0; background: var(--km-card); color: var(--km-ink); border: none; border-radius: 18px; padding: 8px 8px 9px;
+  display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: center; font-weight: 800; font-size: 0.82rem; line-height: 1.15;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.08); }
+button.km-railbtn { cursor: pointer; }
+.km-rail-icon { font-size: 1.9rem; line-height: 1.1; }
+.km-railbtn.ready { background: #fff6c2; box-shadow: 0 0 0 3px #ffd23f, 0 3px 0 rgb(0 0 0 / 0.08); animation: km-pulse 1.6s ease-in-out infinite; }
+.km-minibar { display: block; height: 6px; border-radius: 6px; background: rgb(0 0 0 / 0.1); overflow: hidden; margin-top: 2px; }
+.km-minibar > span { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #ffd23f, #ff9f1c); }
 .km-focus .km-sections button { padding: 6px 16px; font-size: 0.95rem; }
 .km-focus .km-main { max-width: 900px; padding: 6px 16px 0; gap: 8px; }
 .km-focus .km-progress { max-width: 640px; width: 100%; margin: 0 auto; }
@@ -1233,7 +1240,6 @@ img.km-chip-pic { width: 44px; height: 44px; border-radius: 10px; }
 .km-focus .km-tiles.big .km-tile-label { font-size: 0.95rem; }
 .km-focus .km-week { padding: 6px 10px; } .km-focus .km-week-sticker { font-size: 1.3rem; }
 .km-sheet .km-unlock { margin: 0 0 10px; }
-@media (max-width: 720px) { .km-focus .km-main { padding-left: 16px; } }
 
 /* ---------- Older Safari (iOS 12–14.0): no flex `gap`, `aspect-ratio` or `clamp()` ----------
    `translate` arrived in Safari 14.1 alongside flex gap, so it's a handy test for "this browser has flex gap". */
@@ -1246,7 +1252,8 @@ img.km-chip-pic { width: 44px; height: 44px; border-radius: 10px; }
   .km-deadline > * + * { margin-left: 10px; }
   .km-ondeck > * + * { margin-top: 8px; }
   .km-chip.done > * + * { margin-left: 4px; }
-  .km-hpill > * + * { margin-top: 3px; }
+  .km-siderail > * + * { margin-top: 8px; }
+  .km-railbtn > * + * { margin-top: 3px; }
   .km-sections > *, .km-tiles > *, .km-week > *, .kg-dots > *, .km-tv-buy > *, .kids-home-kids > *, .pin-dots > *, .km-rewards > * { margin: 5px; }
   .kids-home-kid > * + *, .km-tile > * + *, .km-week-day > * + *, .km-tv-text > * + *, .kg-intro > * + * { margin-top: 6px; }
 

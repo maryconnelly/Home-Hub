@@ -519,45 +519,40 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
   );
 }
 
-/* ---------- Focus layout: the reward goal, show and family goal as small pills in the header ---------- */
+/* ---------- Focus layout: stars and reward buttons down the left side ---------- */
 
 const MiniBar = ({ value }) => <span className="km-minibar"><span style={{ width: `${Math.min(1, Math.max(0, value)) * 100}%` }} /></span>;
 
-function GoalPill({ state, kid, available, onOpen }) {
+function RailButton({ icon, text, bar, ready, onClick, title }) {
+  const inner = <><span className="km-rail-icon">{icon}</span><span className="km-rail-text">{text}</span>{bar != null && <MiniBar value={bar} />}</>;
+  return onClick
+    ? <button type="button" className={`km-railbtn ${ready ? 'ready' : ''}`} onClick={onClick} title={title}>{inner}</button>
+    : <span className={`km-railbtn ${ready ? 'ready' : ''}`} title={title}>{inner}</span>;
+}
+
+function GoalRail({ state, kid, available, onOpen }) {
   const reward = (state.rewards || []).find((r) => r.id === kid.goalRewardId);
-  if (!reward) return <button type="button" className="km-pill km-hpill" onClick={onOpen}>🎯 Pick a goal</button>;
+  if (!reward) return <RailButton icon="🎯" text="Pick a goal" onClick={onOpen} title="Pick a reward to work toward" />;
   const pause = rewardPause(reward, kid.id);
   const can = !pause && available >= reward.cost;
   return (
-    <button type="button" className={`km-pill km-hpill ${can ? 'ready' : ''}`} onClick={onOpen}
-      title={pause ? `${reward.name} is paused` : can ? `You can get ${reward.name}!` : `Working toward ${reward.name}`}>
-      <span>{reward.emoji} {pause ? '⏸' : can ? 'Ready!' : `${reward.cost - available} more ⭐`}</span>
-      <MiniBar value={available / reward.cost} />
-    </button>
+    <RailButton icon={reward.emoji} text={pause ? 'Paused' : can ? 'Ready!' : `${reward.cost - available} more ⭐`} bar={available / reward.cost} ready={can} onClick={onOpen}
+      title={pause ? `${reward.name} is paused` : can ? `You can get ${reward.name}!` : `Working toward ${reward.name}`} />
   );
 }
 
-function ShowPill({ state, kid, today, checked, onOpen }) {
+function ShowRail({ state, kid, today, checked, onOpen }) {
   useMinuteTick();
   const st = screenStatus(state, kid.id, today, checked);
   const left = st.chores.filter((x) => !x.done).length;
-  const text = st.pause ? '⏸' : st.closed ? '🌙' : left ? `${left} to go` : st.free ? 'Free!' : 'Tidy or ⭐';
-  return (
-    <button type="button" className={`km-pill km-hpill ${!st.closed && left === 0 ? 'ready' : ''}`} onClick={onOpen} title="Want to watch a show?">
-      <span>📺 {text}</span>
-    </button>
-  );
+  const text = st.pause ? 'Paused' : st.closed ? 'Done today' : left ? `${left} to go` : st.free ? 'Free!' : 'Tidy or ⭐';
+  return <RailButton icon="📺" text={text} ready={!st.closed && left === 0} onClick={onOpen} title="Want to watch a show?" />;
 }
 
-function FamilyPill({ state, onOpen }) {
+function FamilyRail({ state, onOpen }) {
   const goal = familyProgress(state);
   if (!goal) return null;
-  return (
-    <button type="button" className={`km-pill km-hpill ${goal.reached ? 'ready' : ''}`} onClick={onOpen} title={`Family goal: ${goal.reward}`}>
-      <span>👨‍👩‍👧‍👦 {goal.reached ? '🎉' : `${goal.done}/${goal.target}`}</span>
-      <MiniBar value={goal.done / goal.target} />
-    </button>
-  );
+  return <RailButton icon="👨‍👩‍👧‍👦" text={goal.reached ? 'We did it!' : `${goal.done} / ${goal.target}`} bar={goal.done / goal.target} ready={goal.reached} onClick={onOpen} title={`Family goal: ${goal.reward}`} />;
 }
 
 // The gold star that pops onto a little kid's finished chore, with twinkling sparkles around it.
@@ -734,18 +729,11 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
       <header className="km-head">
         <button type="button" className="km-avatar" onClick={() => setSheet('look')} title="Change your buddy">{kidAvatar(kid, holiday, today)}</button>
         <KidSwitcher state={state} kids={state.kids} kid={kid} onSwitch={onSwitch} />
-        {style === 'stars' && <button type="button" className="km-pill" onClick={() => setSheet('shop')} title="Reward shop">⭐ {available}</button>}
-        {streak > 0 && (
+        {!focus && style === 'stars' && <button type="button" className="km-pill" onClick={() => setSheet('shop')} title="Reward shop">⭐ {available}</button>}
+        {!focus && streak > 0 && (
           <span className="km-pill" title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'}>
             🔥 {streak}{paused ? ' ⏸' : ''}
           </span>
-        )}
-        {focus && (
-          <>
-            {style === 'stars' && <GoalPill state={state} kid={kid} available={available} onOpen={() => setSheet('shop')} />}
-            <ShowPill state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
-            <FamilyPill state={state} onOpen={() => setSheet('family')} />
-          </>
         )}
         <span className="km-spacer" />
         <button type="button" className="km-icon" onClick={() => patchKid({ muted: !muted })} aria-label={muted ? 'Turn sound on' : 'Turn sound off'}>{muted ? '🔇' : '🔊'}</button>
@@ -759,6 +747,17 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
           </button>
         ))}
       </div>
+
+      {/* Focus layout: stars and reward buttons down the left side (On deck chores run down the right). */}
+      {focus && (
+        <aside className="km-siderail" aria-label="Stars and rewards">
+          {style === 'stars' && <RailButton icon="⭐" text={`${available} star${available === 1 ? '' : 's'}`} onClick={() => setSheet('shop')} title="Reward shop" />}
+          {streak > 0 && <RailButton icon="🔥" text={`${streak} day${streak === 1 ? '' : 's'}${paused ? ' ⏸' : ''}`} title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'} />}
+          {style === 'stars' && <GoalRail state={state} kid={kid} available={available} onOpen={() => setSheet('shop')} />}
+          <ShowRail state={state} kid={kid} today={today} checked={checked} onOpen={() => setSheet('tv')} />
+          <FamilyRail state={state} onOpen={() => setSheet('family')} />
+        </aside>
+      )}
 
       <main className="km-main">
         {due.length === 0 ? (
