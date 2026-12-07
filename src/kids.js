@@ -146,8 +146,10 @@ export function screenStatus(state, kidId, dateKey, checked = checkedSet(state))
   const ticks = new Set((state.screenChecks || []).filter((t) => t.kidId === kidId && t.date === dateKey && t.section === section).map((t) => t.item));
   const extras = screenExtras(state).map((item) => ({ item, done: ticks.has(item) }));
   const choresDone = chores.every((x) => x.done);
-  const { closed } = screenWindow(state);
-  return { section, chores, extras, choresDone, closed, free: !closed && choresDone && extras.every((x) => x.done) };
+  // A grown-up can pause shows for everyone or one kid, the same way as a reward (see rewardPause).
+  const pause = rewardPause(tvPrice(state), kidId, dateKey);
+  const closed = screenWindow(state).closed || Boolean(pause);
+  return { section, chores, extras, choresDone, closed, pause, free: !closed && choresDone && extras.every((x) => x.done) };
 }
 
 export function setScreenExtra(update, kidId, dateKey, section, item, done) {

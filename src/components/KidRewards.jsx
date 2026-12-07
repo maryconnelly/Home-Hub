@@ -24,18 +24,16 @@ function NumberField({ value, min = 0, emptyValue, onCommit, ...props }) {
 
 const PAUSE_FOR = [['0', 'Today'], ['2', '3 days'], ['6', '1 week'], ['manual', 'Until I turn it back on']];
 
-// Pause one reward for everyone or one kid: it stays in the shop, greyed out, so they know it's coming back.
-function RewardPause({ reward, kids, update, onDone }) {
+// Pause a reward (or watching shows) for everyone or one kid. `paused` is the current { who: until } map; `onSave`
+// gets the new one, with pauses that already ran out dropped. Paused things stay visible to the kids, greyed out.
+function PauseForm({ paused, kids, onSave, onDone }) {
   const [who, setWho] = useState('all');
   const [len, setLen] = useState('0');
   const pause = () => {
     const today = todayKey();
     const until = len === 'manual' ? 'manual' : toKey(addDays(new Date(), Number(len)));
-    update('rewards', (rs) => rs.map((r) => {
-      if (r.id !== reward.id) return r;
-      const kept = Object.fromEntries(Object.entries(r.paused || {}).filter(([, u]) => u === 'manual' || u >= today));
-      return { ...r, paused: { ...kept, [who]: until } };
-    }));
+    const kept = Object.fromEntries(Object.entries(paused || {}).filter(([, u]) => u === 'manual' || u >= today));
+    onSave({ ...kept, [who]: until });
     onDone();
   };
   return (
@@ -54,6 +52,17 @@ function RewardPause({ reward, kids, update, onDone }) {
   );
 }
 
+// "⏸ Paused for Kid 1 until Friday · Turn back on", one line per pause still in effect.
+function PauseNotes({ item, kidName, onResume }) {
+  return activePauses(item).map(([who, until]) => (
+    <li key={who} className="reward-pause-note">
+      <span>⏸ Paused for {who === 'all' ? 'everyone' : kidName(who)} {fmtPauseUntil(until)}</span>
+      <button className="link-btn" type="button" onClick={() => onResume(who)}>Turn back on</button>
+    </li>
+  ));
+}
+const withoutPause = (paused, who) => { const { [who]: _, ...rest } = paused || {}; return rest; };
+
 // The grown-up side of stars: approve reward requests, keep the shop fresh, give bonus stars, set the family goal.
 export default function KidRewards({ state, update }) {
   const { kids } = state;
@@ -66,12 +75,7 @@ export default function KidRewards({ state, update }) {
   const [emoji, setEmoji] = useState('🎁');
   const [name, setName] = useState('');
   const [cost, setCost] = useState('10');
-  const [pausing, setPausing] = useState(null); // reward id with the pause form open
-  const resume = (id, who) => update('rewards', (rs) => rs.map((r) => {
-    if (r.id !== id) return r;
-    const { [who]: _, ...rest } = r.paused || {};
-    return { ...r, paused: rest };
-  }));
+  const [pausing, setPausing] = useState(null); // reward id (or 'tv') with the pause form open
   const starKids = kids.filter((k) => kidStyle(k) === 'stars');
 
   const decide = (id, status) => update('starLedger', (ls) => (status ? ls.map((l) => (l.id === id ? { ...l, status, decidedAt: Date.now() } : l)) : ls.filter((l) => l.id !== id)));
@@ -141,13 +145,8 @@ export default function KidRewards({ state, update }) {
               <button className="icon-btn subtle" aria-label={`Remove ${r.name}`} title="Remove"
                 onClick={() => update('rewards', (rs) => rs.filter((x) => x.id !== r.id))}>×</button>
             </li>
-            {activePauses(r).map(([who, until]) => (
-              <li key={who} className="reward-pause-note">
-                <span>⏸ Paused for {who === 'all' ? 'everyone' : kidName(who)} {fmtPauseUntil(until)}</span>
-                <button className="link-btn" type="button" onClick={() => resume(r.id, who)}>Turn back on</button>
-              </li>
-            ))}
-            {pausing === r.id && <RewardPause reward={r} kids={kids} update={update} onDone={() => setPausing(null)} />}
+            <PauseNotes item={r} kidName={kidName} onResume={(who) => patchReward(r.id, { paused: withoutPause(r.paused, who) })} />
+            {pausing === r.id && <PauseForm paused={r.paused} kids={kids} onSave={(paused) => patchReward(r.id, { paused })} onDone={() => setPausing(null)} />}
             </Fragment>
           ))}
         </ul>
@@ -205,6 +204,12 @@ export default function KidRewards({ state, update }) {
           <input type="time" value={tvPrice(state).screensOff} onChange={(e) => setTv({ screensOff: e.target.value })} aria-label="TV off at" />
         </div>
         <p className="hint">After the last start time, kids can't earn or buy a show, and stars only buy shows that end before the TV goes off.</p>
+        <ul className="reward-list tv-pause">
+          <PauseNotes item={tvPrice(state)} kidName={kidName} onResume={(who) => setTv({ paused: withoutPause(tvPrice(state).paused, who) })} />
+          {pausing === 'tv'
+            ? <PauseForm paused={tvPrice(state).paused} kids={kids} onSave={(paused) => setTv({ paused })} onDone={() => setPausing(null)} />
+            : <li><button className="btn" type="button" onClick={() => setPausing('tv')}>⏸ Pause shows…</button></li>}
+        </ul>
       </div>
 
       <div className="chart-start">
