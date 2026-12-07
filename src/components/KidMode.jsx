@@ -462,6 +462,7 @@ function StarsBody({ state, update, kid, today, section, due, checked, muted, av
                 const { label } = splitPicture(c.name);
                 return (
                   <span key={c.id} className="km-chip done" title={label}>
+                    <span className="km-chip-check">✓</span>
                     <ChorePic chore={c} className="km-chip-pic" fallback="⭐" /><span className="km-chip-label">{label}</span>
                     <button type="button" className="km-undo" title="Oops, not done yet" aria-label={`Undo ${label}`}
                       onClick={() => setChoreDone(state, update, c, today, false)}>↩</button>
