@@ -233,6 +233,21 @@ function Shop({ state, update, kid, available, onClose, muted }) {
 }
 
 // Re-render once a minute, so the screen time card closes on time even if nothing else changes.
+// Whether a media query matches, kept up to date (addListener, since iOS 12 has no addEventListener here).
+const WIDE_QUERY = '(orientation: landscape) and (min-width: 900px)';
+function useMedia(query) {
+  const [on, setOn] = useState(() => window.matchMedia?.(query).matches ?? false);
+  useEffect(() => {
+    const mq = window.matchMedia?.(query);
+    if (!mq) return undefined;
+    const onChange = () => setOn(mq.matches);
+    mq.addListener(onChange);
+    onChange();
+    return () => mq.removeListener(onChange);
+  }, [query]);
+  return on;
+}
+
 function useMinuteTick() {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -712,8 +727,11 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const holidayLook = usesHoliday(kid, holiday, today) ? holiday : null;
   // ?theme=ocean previews a world without changing the kid's pick (like ?holiday=… and ?phase=…).
   const theme = new URLSearchParams(window.location.search).get('theme') || kidTheme(kid, holiday, today);
-  // ?layout=focus previews the focus layout: one chore card, chips for the rest, and header pills for everything else.
-  const focus = new URLSearchParams(window.location.search).get('layout') === 'focus';
+  // The focus layout (big centered task, On deck on the right, stars down the left) needs a wide, sideways screen;
+  // upright or narrow screens get the classic layout. ?layout=classic or ?layout=focus forces one.
+  const wide = useMedia(WIDE_QUERY);
+  const forcedLayout = new URLSearchParams(window.location.search).get('layout');
+  const focus = forcedLayout ? forcedLayout === 'focus' : wide;
   useEffect(() => { setConfettiTheme(holidayLook); return () => setConfettiTheme(null); }, [holidayLook]);
   const checked = checkedSet(state);
   const style = kidStyle(kid);

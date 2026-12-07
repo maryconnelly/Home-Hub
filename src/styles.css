@@ -1192,7 +1192,7 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
   .km-week-sticker { font-size: 1.4rem; }
 }
 
-/* Focus layout (?layout=focus): one chore card with small chips for the rest, and the reward goal, show and family
+/* Focus layout (the normal layout on a sideways tablet; ?layout=classic for the old one): one chore card with small chips for the rest, and the reward goal, show and family
    goal as pills in the header, so the chart covers less than half the screen and the scene fills the rest. */
 .km-focus .km-head { padding: 8px 14px; gap: 8px; }
 .km-focus .km-avatar { width: 56px; height: 56px; font-size: 38px; }
