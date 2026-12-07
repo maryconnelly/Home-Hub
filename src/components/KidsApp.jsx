@@ -3,6 +3,7 @@ import { useStore } from '../store.js';
 import { todayKey } from '../dates.js';
 import { checkedSet, choresDue, kidStyle, screenStatus, starBalance } from '../kids.js';
 import KidMode from './KidMode.jsx';
+import { avatarNow, currentHoliday } from '../holidays.js';
 
 // The kids-only chore chart for the family tablet (open /kids): pick who's doing chores, then kid mode.
 // Leaving kid mode comes back here, so there's no way into the calendar, budget or other grown-up tabs.
@@ -48,7 +49,7 @@ export default function KidsApp() {
   return (
     <div className="kids-home">
       {offlineNote}
-      <h1>Who's doing chores?</h1>
+      <h1>{currentHoliday(state, today)?.emoji ? `${currentHoliday(state, today).emoji} ` : ''}Who's doing chores?</h1>
       <div className="kids-home-kids">
         {state.kids.map((k, i) => {
           const due = choresDue(state.chores, k.id, today);
@@ -56,7 +57,7 @@ export default function KidsApp() {
           const free = screenStatus(state, k.id, today, checked).free;
           return (
             <button key={k.id} type="button" className={`kids-home-kid ${i % 2 ? 'kid-b' : 'kid-a'}`} onClick={() => setKidId(k.id)}>
-              <span className="kids-home-avatar">{k.avatar || '🙂'}</span>
+              <span className="kids-home-avatar">{avatarNow(state, k)}</span>
               <span className="kids-home-name">{k.name}</span>
               <span className="kids-home-sub">
                 {kidStyle(k) === 'stars' && <>⭐ {starBalance(state, k.id).available} · </>}

@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react';
 import { newId } from '../store.js';
-import { addDays, todayKey, toKey } from '../dates.js';
+import { addDays, fmtMonthDay, fromKey, todayKey, toKey } from '../dates.js';
+import { avatarNow, holidayOn, holidaysEnabled, nextHoliday } from '../holidays.js';
 import { activePauses, choreStart, familyProgress, fmtPauseUntil, kidStyle, screenExtras, starBalance, tvPrice } from '../kids.js';
 
 // A number box that can be cleared while typing. The number is saved when you leave the box (or press Enter);
@@ -120,7 +121,7 @@ export default function KidRewards({ state, update }) {
             const b = starBalance(state, k.id);
             return (
               <div key={k.id} className="star-balance">
-                <span>{k.avatar || '🙂'} {k.name}</span>
+                <span>{avatarNow(state, k)} {k.name}</span>
                 <strong>⭐ {b.available}</strong>
                 <button className="link-btn" onClick={() => bonus(k.id)} title="Give a bonus star for great effort">+1 bonus</button>
               </div>
@@ -217,6 +218,22 @@ export default function KidRewards({ state, update }) {
         <p className="hint">Stars, streaks, great days and the family goal only count from this day. Change it to start fresh; nothing is deleted.</p>
         <input type="date" value={choreStart(state)} onChange={(e) => update('choreSettings', () => [{ ...((state.choreSettings || [])[0] || {}), startDate: e.target.value }])}
           aria-label="Chart start date" />
+      </div>
+
+      <div>
+        <h3>🎉 Holiday looks</h3>
+        <label className="check-row">
+          <input type="checkbox" checked={holidaysEnabled(state)} onChange={(e) => patchSettings({ holidayThemes: e.target.checked })} />
+          <span>Around each holiday, switch the kids' world, game pieces, stickers and confetti to a holiday version</span>
+        </label>
+        <p className="hint">
+          {(() => {
+            const now = holidayOn(todayKey()), next = nextHoliday(todayKey());
+            const span = (a, b) => `${fmtMonthDay(fromKey(a))} – ${fmtMonthDay(fromKey(b))}`;
+            const nowText = now ? `Now: ${now.emoji} ${now.name} (${span(...now.when(fromKey(todayKey()).getFullYear()))}). ` : '';
+            return `${nowText}Next: ${next.holiday.emoji} ${next.holiday.name} (${span(next.start, next.end)}). Each kid can still pick their usual world from their buddy menu.`;
+          })()}
+        </p>
       </div>
 
       {history.length > 0 && (

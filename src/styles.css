@@ -670,6 +670,8 @@ tbody.group-drop-after > tr:last-child > * { box-shadow: inset 0 -3px 0 var(--ac
 .kid-settings { display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); border-radius: 8px; padding: 12px; }
 .kid-settings label { display: flex; flex-direction: column; gap: 3px; }
 .kid-settings .check-row { flex-direction: row; align-items: center; gap: 8px; font-size: 0.9rem; }
+.rewards-panel .check-row { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
+.rewards-panel .check-row input { margin-top: 3px; }
 .avatar-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
 .avatar-row button { font-size: 1.3rem; width: 38px; height: 38px; border: 2px solid transparent; border-radius: 10px; background: var(--surface); cursor: pointer; }
 .avatar-row button.on { border-color: var(--kid); }
@@ -716,6 +718,13 @@ body.km-open { overflow: hidden; }
 .km.theme-space { --km-bg: radial-gradient(ellipse at top, #3b2d7a 0%, #120d2b 70%); --km-accent: #8a6cff; --km-card: #f5f2ff; --km-soft: rgb(255 255 255 / 0.18); }
 .km.theme-jungle { --km-bg: linear-gradient(180deg, #2e8b57 0%, #a8e063 100%); --km-accent: #237a3b; }
 .km.theme-candy { --km-bg: linear-gradient(180deg, #ffc8e6 0%, #fff0b3 100%); --km-accent: #e0479e; }
+.km.theme-halloween { --km-bg: linear-gradient(180deg, #2c1650 0%, #f0864a 100%); --km-accent: #e8681a; --km-soft: rgb(255 255 255 / 0.18); }
+.km.theme-thanksgiving { --km-bg: linear-gradient(180deg, #7fb7e0 0%, #e3b25e 100%); --km-accent: #c4462b; }
+.km.theme-christmas { --km-bg: linear-gradient(180deg, #8fbfe6 0%, #ffffff 100%); --km-accent: #c62828; }
+.km.theme-valentines { --km-bg: linear-gradient(180deg, #ffb3d1 0%, #fff2f7 100%); --km-accent: #d6336c; }
+.km.theme-stpatricks { --km-bg: linear-gradient(180deg, #5fb3ec 0%, #5fb84a 100%); --km-accent: #2b9348; }
+.km.theme-easter { --km-bg: linear-gradient(180deg, #a5d8ff 0%, #c3e6a8 100%); --km-accent: #9c6ade; }
+.km.theme-july4 { --km-bg: linear-gradient(180deg, #0b1440 0%, #f08a5d 100%); --km-accent: #1d4ed8; --km-soft: rgb(255 255 255 / 0.18); }
 .km button { font-family: inherit; line-height: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
 .km-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; flex-wrap: wrap; }
 .km-avatar { font-size: 46px; line-height: 1; width: 68px; height: 68px; padding: 0; border-radius: 50%; border: 3px solid #fff; background: var(--km-soft); display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
@@ -816,6 +825,9 @@ body.km-open { overflow: hidden; }
 .km-avatars button:disabled { cursor: not-allowed; }
 .km-avatars .locked { filter: grayscale(1) brightness(0.4); opacity: 0.4; }
 .km-avatars small { font-size: 0.7rem; color: #666; }
+.km-holiday-label { margin: 0 0 6px; font-weight: 800; font-size: 0.95rem; }
+.km-avatars-holiday { margin-bottom: 14px; }
+.km-avatars-holiday button { background: #fff7e0; }
 .km-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .km-themes button { position: relative; overflow: hidden; aspect-ratio: 16 / 10; border: 3px solid transparent; border-radius: 18px; padding: 0; font-weight: 700; display: flex; align-items: flex-end; justify-content: center; background: #ddd; color: #1f2a44; }
 .km-themes button.on { border-color: #1f2a44; }
@@ -831,6 +843,7 @@ body.km-open { overflow: hidden; }
 /* Confetti (celebrate.js) */
 .confetti-layer { position: fixed; inset: 0; pointer-events: none; z-index: 300; overflow: hidden; }
 .confetti-layer i { position: absolute; width: 10px; height: 14px; animation-name: confetti-fly; animation-timing-function: cubic-bezier(.2,.6,.4,1); animation-fill-mode: forwards; }
+.confetti-layer i.emoji { width: auto; height: auto; font-size: 22px; font-style: normal; line-height: 1; }
 @keyframes confetti-fly { to { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); opacity: 0.2; } }
 @media (prefers-reduced-motion: reduce) {
   .km-card, .km-sticker, .km-float, .km-goal.can, .km-sheet { animation: none; }
@@ -885,6 +898,17 @@ body.km-open { overflow: hidden; }
 .scene-flutter { animation: scene-flutter 5s ease-in-out infinite; }
 @keyframes scene-flame { 50% { transform: scaleY(0.6); } }
 .scene-flame { animation: scene-flame 0.3s ease-in-out infinite; transform-box: fill-box; transform-origin: top; }
+/* Holiday scenes (HolidayScenes.jsx) */
+@keyframes scene-fall { from { transform: translate(0, 0); } to { transform: translate(60px, 1100px); } }
+.scene-fall { animation: scene-fall linear infinite; }
+@keyframes scene-flicker { 0%, 100% { opacity: 1; } 40% { opacity: 0.8; } 55% { opacity: 0.95; } 70% { opacity: 0.75; } }
+.scene-flicker { animation: scene-flicker 2.4s ease-in-out infinite; }
+@keyframes scene-bob { 50% { transform: translate(40px, -30px); } }
+.scene-bob { animation: scene-bob 6s ease-in-out infinite; }
+@keyframes scene-burst { 0% { transform: scale(0.1); opacity: 0; } 12% { opacity: 1; } 45% { transform: scale(1); opacity: 1; } 70%, 100% { transform: scale(1.1); opacity: 0; } }
+.scene-burst { animation: scene-burst ease-out infinite; }
+@keyframes scene-wave { 50% { transform: skewY(3deg) scaleX(0.96); } }
+.scene-wave { animation: scene-wave 2.2s ease-in-out infinite; }
 .km-theme-thumb * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .km-scene * { animation: none !important; } }
 

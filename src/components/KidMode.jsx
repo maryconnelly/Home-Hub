@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { todayKey } from '../dates.js';
 import { newId } from '../store.js';
-import { confetti, play } from '../celebrate.js';
+import { confetti, play, setConfettiTheme } from '../celebrate.js';
 import { PRESS_EVENTS, onHold } from '../compat.js';
 import KidScene, { usePhase } from './KidScenes.jsx';
 import { ChorePic } from './ChorePicture.jsx';
 import RewardGame from './KidGames.jsx';
+import { avatarNow, currentHoliday, kidAvatar, kidTheme, seasonId, usesHoliday } from '../holidays.js';
 import {
   AVATARS, SECTIONS, THEMES, checkKey, deadlineToday, fmtDeadline, checkedSet, choresDue, currentSection, doneDays, familyProgress, kidStyle, nextUnlock,
   earnsBySection, fmtMinutes, fmtPauseUntil, gameLevel, requestReward, rewardPause, requestTv, screenStatus, screenWindow, setScreenExtra, tvPrice, tvToday, setChoreDone, splitPicture, starBalance, starsFor, stepsDone, stickerFor, streakInfo, unlocked, weekChart,
@@ -130,16 +131,31 @@ function FamilyGoal({ state }) {
   );
 }
 
-function Picker({ kid, days, update, onClose, phase }) {
+function Picker({ kid, days, update, onClose, phase, holiday, today }) {
   const patch = (p) => update('kids', (ks) => ks.map((k) => (k.id === kid.id ? { ...k, ...p } : k)));
+  const current = kidAvatar(kid, holiday, today);
+  const holidayBuddy = current !== (kid.avatar || '🙂');
   return (
     <div className="km-sheet" role="dialog" aria-label="Pick your look">
       <div className="km-sheet-head"><h2>Pick your buddy</h2><button className="km-close" onClick={onClose} aria-label="Close">✕</button></div>
+      {/* Holiday buddies are open to everyone during the holiday, and go back to the usual buddy when it's over. */}
+      {holiday && (
+        <>
+          <p className="km-holiday-label">{holiday.emoji} {holiday.name} buddies, just for now</p>
+          <div className="km-avatars km-avatars-holiday">
+            {holiday.avatars.map((emoji) => (
+              <button key={emoji} type="button" className={current === emoji ? 'on' : ''} onClick={() => patch({ holidayAvatar: { season: seasonId(holiday, today), emoji } })}>
+                <span>{emoji}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
       <div className="km-avatars">
         {AVATARS.map(([emoji, at]) => {
           const open = unlocked(kid, days, at);
           return (
-            <button key={emoji} type="button" disabled={!open} className={kid.avatar === emoji ? 'on' : ''} onClick={() => patch({ avatar: emoji })}
+            <button key={emoji} type="button" disabled={!open} className={current === emoji && !holidayBuddy ? 'on' : ''} onClick={() => patch({ avatar: emoji, holidayAvatar: null })}
               title={open ? undefined : `Unlocks after ${at} great days`}>
               <span className={open ? '' : 'locked'}>{emoji}</span>
               {!open && <small>🔒 {at}</small>}
@@ -149,10 +165,19 @@ function Picker({ kid, days, update, onClose, phase }) {
       </div>
       <h2>Pick your world</h2>
       <div className="km-themes">
+        {/* Around a holiday its world comes first and is on by default; picking another world switches it off for this season. */}
+        {holiday && (
+          <button type="button" className={`theme-${holiday.id} ${usesHoliday(kid, holiday, today) ? 'on' : ''}`} onClick={() => patch({ holidayOff: null })}>
+            <KidScene theme={holiday.id} className="km-theme-thumb" phase={phase} />
+            <span className="km-theme-label">{holiday.emoji} {holiday.name}</span>
+          </button>
+        )}
         {THEMES.map((t) => {
           const open = unlocked(kid, days, t.at);
+          const on = !usesHoliday(kid, holiday, today) && (kid.theme || 'sky') === t.id;
           return (
-            <button key={t.id} type="button" disabled={!open} className={`theme-${t.id} ${(kid.theme || 'sky') === t.id ? 'on' : ''}`} onClick={() => patch({ theme: t.id })}>
+            <button key={t.id} type="button" disabled={!open} className={`theme-${t.id} ${on ? 'on' : ''}`}
+              onClick={() => patch({ theme: t.id, ...(holiday ? { holidayOff: seasonId(holiday, today) } : {}) })}>
               <KidScene theme={t.id} className="km-theme-thumb" phase={phase} />
               <span className="km-theme-label">{open ? t.emoji : '🔒'} {t.name}{!open && <small> · {t.at}</small>}</span>
             </button>
@@ -477,7 +502,7 @@ function SparkleStar() {
   );
 }
 
-function StickersBody({ state, update, kid, today, due, checked, muted, onSectionDone }) {
+function StickersBody({ state, update, kid, today, due, checked, muted, onSectionDone, stickers }) {
   const left = due.filter((c) => !checked.has(checkKey(c.id, today)));
   const week = weekChart(state, kid.id, checked);
 
@@ -518,7 +543,7 @@ function StickersBody({ state, update, kid, today, due, checked, muted, onSectio
         {week.map((d) => (
           <div key={d.key} className={`km-week-day ${d.key === today ? 'today' : ''}`}>
             <span className="km-week-letter">{WEEK_LETTERS[d.date.getDay()]}</span>
-            <span className="km-week-sticker">{d.result === 'done' ? stickerFor(kid.id, d.key) : d.result === 'future' ? '' : '·'}</span>
+            <span className="km-week-sticker">{d.result === 'done' ? stickerFor(kid.id, d.key, stickers) : d.result === 'future' ? '' : '·'}</span>
           </div>
         ))}
       </div>
@@ -527,7 +552,7 @@ function StickersBody({ state, update, kid, today, due, checked, muted, onSectio
 }
 
 // The kid's name opens a menu of every kid (with their buddy) to switch who's using kid mode.
-function KidSwitcher({ kids, kid, onSwitch }) {
+function KidSwitcher({ state, kids, kid, onSwitch }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   useEffect(() => {
@@ -552,7 +577,7 @@ function KidSwitcher({ kids, kid, onSwitch }) {
             <li key={k.id}>
               <button type="button" role="option" aria-selected={k.id === kid.id} className={k.id === kid.id ? 'on' : ''}
                 onClick={() => { setOpen(false); if (k.id !== kid.id) onSwitch(k.id); }}>
-                <span className="km-switch-avatar">{k.avatar || '🙂'}</span>
+                <span className="km-switch-avatar">{avatarNow(state, k)}</span>
                 <span className="km-switch-name">{k.name}</span>
                 {k.id === kid.id && <span className="km-switch-check">✓</span>}
               </button>
@@ -574,6 +599,10 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   const gameTimer = useRef(null);
   const phase = usePhase();
   const today = todayKey();
+  const holiday = currentHoliday(state, today);
+  const holidayLook = usesHoliday(kid, holiday, today) ? holiday : null;
+  const theme = kidTheme(kid, holiday, today);
+  useEffect(() => { setConfettiTheme(holidayLook); return () => setConfettiTheme(null); }, [holidayLook]);
   const checked = checkedSet(state);
   const style = kidStyle(kid);
   const muted = Boolean(kid.muted);
@@ -618,11 +647,11 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
   );
 
   return (
-    <div className={`km theme-${kid.theme || 'sky'} km-${style}`}>
-      <KidScene theme={kid.theme || 'sky'} phase={phase} />
+    <div className={`km theme-${theme} km-${style}`}>
+      <KidScene theme={theme} phase={phase} />
       <header className="km-head">
-        <button type="button" className="km-avatar" onClick={() => setSheet('look')} title="Change your buddy">{kid.avatar || '🙂'}</button>
-        <KidSwitcher kids={state.kids} kid={kid} onSwitch={onSwitch} />
+        <button type="button" className="km-avatar" onClick={() => setSheet('look')} title="Change your buddy">{kidAvatar(kid, holiday, today)}</button>
+        <KidSwitcher state={state} kids={state.kids} kid={kid} onSwitch={onSwitch} />
         {style === 'stars' && <button type="button" className="km-pill" onClick={() => setSheet('shop')} title="Reward shop">⭐ {available}</button>}
         {streak > 0 && (
           <span className="km-pill" title={paused ? 'Your streak is paused. Have a great day today to keep it going!' : 'Great days in a row'}>
@@ -649,16 +678,16 @@ export default function KidMode({ state, update, kid, onExit, onSwitch }) {
           <StarsBody key={`${kid.id}-${section}`} state={state} update={update} kid={kid} today={today} section={section} due={due} checked={checked} muted={muted}
             available={available} openShop={() => setSheet('shop')} onSectionDone={onSectionDone} extras={extras} />
         ) : (
-          <StickersBody state={state} update={update} kid={kid} today={today} due={due} checked={checked} muted={muted} onSectionDone={onSectionDone} />
+          <StickersBody state={state} update={update} kid={kid} today={today} stickers={holidayLook?.stickers} due={due} checked={checked} muted={muted} onSectionDone={onSectionDone} />
         )}
         {!(due.length > 0 && style === 'stars') && extras}
       </main>
 
       {sheet && <div className="km-scrim" onClick={() => setSheet(null)} />}
       {sheet === 'shop' && <Shop state={state} update={update} kid={kid} available={available} muted={muted} onClose={() => setSheet(null)} />}
-      {game && <RewardGame key={kid.id} muted={muted} level={gameLevel(kid)} onClose={() => setGame(false)} />}
+      {game && <RewardGame key={kid.id} muted={muted} level={gameLevel(kid)} pack={holidayLook?.games} onClose={() => setGame(false)} />}
       {sheet === 'tv' && <TvSheet state={state} update={update} kid={kid} today={today} checked={checked} available={available} muted={muted} onClose={() => setSheet(null)} />}
-      {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} onClose={() => setSheet(null)} />}
+      {sheet === 'look' && <Picker kid={kid} days={days} update={update} phase={phase} holiday={holiday} today={today} onClose={() => setSheet(null)} />}
     </div>
   );
 }
