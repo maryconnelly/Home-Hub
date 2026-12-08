@@ -131,9 +131,8 @@ function Peekaboo({ muted, onScore, big, pack }) {
   );
 }
 
-// Watch which box the star goes in, follow it while the boxes shuffle, then tap it. Three rounds, each with more swaps.
-// A wrong guess shows where it was and replays the round. Big kids: 4 boxes and quick shuffles (4, 6, then 8 swaps).
-// Little kids: 3 boxes, a longer look, and slow swaps (none, then 1, then 2), so it's about watching, not luck.
+// Big kids: watch which box the star goes in, follow it while the 4 boxes shuffle (4, 6, then 8 swaps), then tap it.
+// A wrong guess shows where it was and replays the round. (`big = false` is a gentler 3-box version, not in use.)
 function ShellGame({ muted, onScore, pack, big = true }) {
   const BOXES = big ? 4 : 3;
   const [round, setRound] = useState(0);
@@ -284,21 +283,140 @@ function CopyMe({ muted, onScore, big }) {
   );
 }
 
+/* ---------- Thinking games: one question at a time, tap the answer ---------- */
+
+// Shared by the thinking games: a wrong tap gives a little wiggle and a "try again" sound (no points lost);
+// a right one scores and moves on to a fresh question.
+function useRounds(muted, onScore, makeRound) {
+  const [round, setRound] = useState(() => makeRound(0));
+  const [wrong, setWrong] = useState(null);
+  const [right, setRight] = useState(null);
+  const score = useRef(0);
+  const timer = useRef(null);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const answer = (choice, isRight) => {
+    if (right !== null) return;
+    if (!isRight) { play('step', muted); setWrong(choice); setTimeout(() => setWrong(null), 450); return; }
+    play('ding', muted);
+    setRight(choice);
+    score.current += 1;
+    onScore(score.current);
+    timer.current = setTimeout(() => { setRight(null); setRound(makeRound(score.current)); }, 800);
+  };
+  return { round, wrong, right, answer };
+}
+
+// Pictures for the thinking games: the holiday's memory cards, or everyday animals and things.
+const PICS = ['🐶', '🐱', '🐸', '🐵', '🦁', '🐧', '🐙', '🦋', '🐢', '🍎', '🍌', '🚗', '🌸', '⭐'];
+const picsFor = (pack) => pack?.pairs || PICS;
+
+// Odd one out: everything in the grid matches except one; tap it. Little kids: 9 tiles, two very different
+// pictures. Big kids: 16 tiles, and pictures that look alike.
+const LOOKALIKES = [['🍎', '🍅'], ['🐱', '🐯'], ['🚗', '🚙'], ['⭐', '🌟'], ['🐝', '🐞'], ['🌷', '🌹'], ['🍊', '🍑'], ['😀', '😃'], ['🐢', '🦎'], ['🐻', '🐨']];
+function OddOneOut({ muted, onScore, big, pack }) {
+  const size = big ? 16 : 9;
+  const { round, wrong, right, answer } = useRounds(muted, onScore, () => {
+    const [same, odd] = big && !pack ? shuffle(pick(LOOKALIKES)) : shuffle(picsFor(pack)).slice(0, 2);
+    return { same, odd, at: rand(size), id: Math.random() };
+  });
+  return (
+    <div className="kg-quiz">
+      <p className="kg-copy-tip">👀 Which one is different?</p>
+      <div className={`kg-grid ${big ? 'four' : 'three'}`}>
+        {Array.from({ length: size }, (_, i) => (
+          <button key={`${round.id}-${i}`} type="button" className={`kg-pick ${wrong === i ? 'wrong' : ''} ${right === i ? 'right' : ''}`}
+            {...onPress(() => answer(i, i === round.at))} aria-label={i === round.at ? round.odd : round.same}>
+            {i === round.at ? round.odd : round.same}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// What comes next: a repeating pattern with the last one missing; pick it from three. Little kids: AB patterns
+// (🐶🐱🐶🐱🐶 ?). Big kids: ABC, AAB or ABB patterns, a little longer.
+const PATTERNS_BIG = [[0, 1, 2], [0, 0, 1], [0, 1, 1]];
+function WhatsNext({ muted, onScore, big, pack }) {
+  const { round, wrong, right, answer } = useRounds(muted, onScore, () => {
+    const unit = big ? pick(PATTERNS_BIG) : [0, 1];
+    const pics = shuffle(picsFor(pack)).slice(0, 4);
+    const length = big ? unit.length * 2 + rand(2) + 1 : 4 + rand(2);
+    const seq = Array.from({ length: length + 1 }, (_, i) => pics[unit[i % unit.length]]);
+    const answerPic = seq.pop();
+    const choices = shuffle([answerPic, ...shuffle(pics.filter((p) => p !== answerPic)).slice(0, 2)]);
+    return { seq, answerPic, choices, id: Math.random() };
+  });
+  return (
+    <div className="kg-quiz">
+      <p className="kg-copy-tip">🤔 What comes next?</p>
+      <div className="kg-pattern">
+        {round.seq.map((p, i) => <span key={i} className="kg-pattern-pic">{p}</span>)}
+        <span className={`kg-pattern-pic missing ${right !== null ? 'filled' : ''}`}>{right !== null ? round.answerPic : '?'}</span>
+      </div>
+      <div className="kg-choices">
+        {round.choices.map((p) => (
+          <button key={`${round.id}-${p}`} type="button" className={`kg-pick ${wrong === p ? 'wrong' : ''} ${right === p ? 'right' : ''}`}
+            {...onPress(() => answer(p, p === round.answerPic))} aria-label={p}>{p}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// Count it: how many are there? Little kids count 1 to 5 of one thing. Big kids count 3 to 10 of one thing with
+// another kind mixed in ("How many 🐞?").
+function CountIt({ muted, onScore, big, pack }) {
+  const { round, wrong, right, answer } = useRounds(muted, onScore, () => {
+    const [thing, other] = shuffle(picsFor(pack)).slice(0, 2);
+    const n = big ? 3 + rand(8) : 1 + rand(5);
+    const extra = big ? 2 + rand(4) : 0;
+    const items = shuffle([...Array(n).fill(thing), ...Array(extra).fill(other)]);
+    // Spread them out on a loose grid so none overlap.
+    const spots = shuffle(Array.from({ length: 20 }, (_, i) => i)).slice(0, items.length);
+    const near = [n - 1, n + 1, n + 2, n - 2].filter((x) => x >= 1 && x !== n);
+    const choices = [n, ...shuffle(near).slice(0, 2)].sort((a, b) => a - b);
+    return { thing, items: items.map((pic, i) => ({ pic, spot: spots[i], tilt: rand(30) - 15 })), n, choices, id: Math.random() };
+  });
+  return (
+    <div className="kg-quiz">
+      <p className="kg-copy-tip">How many {round.thing}?</p>
+      <div className="kg-count-field">
+        {round.items.map((it, i) => (
+          <span key={`${round.id}-${i}`} className="kg-count-pic"
+            style={{ left: `${(it.spot % 5) * 20 + 4}%`, top: `${Math.floor(it.spot / 5) * 25 + 3}%`, transform: `rotate(${it.tilt}deg)` }}>{it.pic}</span>
+        ))}
+      </div>
+      <div className="kg-choices">
+        {round.choices.map((c) => (
+          <button key={`${round.id}-${c}`} type="button" className={`kg-pick kg-number ${wrong === c ? 'wrong' : ''} ${right === c ? 'right' : ''}`}
+            {...onPress(() => answer(c, c === round.n))}>{c}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Each game has a little-kid and a big-kid version (title, goal, and sometimes a different game).
+// `little: null` leaves a game out for little kids.
 const GAMES = [
   { id: 'balloons', icon: '🎈', little: { title: 'Pop the balloons!', goal: 10 }, big: { title: 'Pop the red balloons!', goal: 8 }, Game: Balloons },
   { id: 'snow', icon: '❄️', little: { title: 'Catch the snowflakes!', goal: 10 }, big: { title: 'Catch the stars!', goal: 12, icon: '🌟' }, Game: Snow },
   { id: 'peekaboo', icon: '🐰', little: { title: 'Tap the critters!', goal: 8 }, big: { title: 'Tap the critters!', goal: 10 }, Game: Peekaboo },
-  { id: 'presents', icon: '🎁', little: { title: 'Watch the star!', goal: 3 }, big: { title: 'Follow the star!', goal: 3 }, Game: ShellGame },
+  { id: 'presents', icon: '🎁', little: null, big: { title: 'Follow the star!', goal: 3 }, Game: ShellGame },
+  { id: 'odd', icon: '🔍', little: { title: 'Odd one out!', goal: 5 }, big: { title: 'Odd one out!', goal: 6 }, Game: OddOneOut },
+  { id: 'next', icon: '🤔', little: { title: 'What comes next?', goal: 5 }, big: { title: 'What comes next?', goal: 6 }, Game: WhatsNext },
+  { id: 'count', icon: '🔢', little: { title: 'Count it!', goal: 5 }, big: { title: 'Count it!', goal: 6 }, Game: CountIt },
   { id: 'memory', icon: '🐶', little: { title: 'Find the pairs!', goal: 4 }, big: { title: 'Find the pairs!', goal: 6 }, Game: Memory },
   { id: 'copy', icon: '🎵', little: { title: 'Copy me!', goal: 3 }, big: { title: 'Copy me — it grows!', goal: 3 }, Game: CopyMe },
 ];
 
-// Never the same game twice in a row.
+// Never the same game twice in a row, and only games that have a version for this level.
 let lastGame = null;
-function chooseGame() {
+function chooseGame(big) {
+  const level = big ? 'big' : 'little';
   const forced = new URLSearchParams(window.location.search).get('kidgame'); // preview a game: ?kidgame=memory
-  const g = GAMES.find((x) => x.id === forced) || pick(GAMES.filter((x) => x.id !== lastGame));
+  const g = GAMES.find((x) => x.id === forced && x[level]) || pick(GAMES.filter((x) => x[level] && x.id !== lastGame));
   lastGame = g.id;
   return g;
 }
@@ -309,12 +427,15 @@ const HOLIDAY_GAME = {
   peekaboo: (p) => ({ icon: p.critters[0] }),
   presents: (p) => ({ icon: p.box }),
   memory: (p) => ({ icon: p.pairs[0] }),
+  odd: (p) => ({ icon: p.pairs[1] }),
+  next: (p) => ({ icon: p.pairs[2] }),
+  count: (p) => ({ icon: p.pairs[3] }),
 };
 
 export default function RewardGame({ muted, onClose, level = 'little', pack = null }) {
   const big = level === 'big';
   const [game] = useState(() => {
-    const g = chooseGame();
+    const g = chooseGame(big);
     return { ...g, ...g[big ? 'big' : 'little'], ...(pack && HOLIDAY_GAME[g.id] ? HOLIDAY_GAME[g.id](pack) : {}) };
   });
   const [stage, setStage] = useState('intro'); // 'intro' | 'play' | 'won'

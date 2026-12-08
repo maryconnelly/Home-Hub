@@ -1075,6 +1075,28 @@ img.km-tile-pic { width: 48px; height: 48px; border-radius: 12px; }
 .kg-shell-box { position: absolute; top: 0; width: 22%; aspect-ratio: 1; border: none; border-radius: 22px; background: rgb(255 255 255 / 0.16); font-size: clamp(40px, 11vw, 72px); line-height: 1; cursor: pointer; box-shadow: 0 6px 0 rgb(0 0 0 / 0.2); transition: left 0.42s cubic-bezier(.5,0,.3,1); }
 .kg-shell-box.open { background: rgb(255 255 255 / 0.32); }
 .kg-shell-row.three { width: min(80vw, 460px); aspect-ratio: 3 / 1.05; }
+/* Thinking games: odd one out, what comes next, count it */
+.kg-quiz { display: flex; flex-direction: column; align-items: center; gap: 16px; margin: auto 0; width: 100%; }
+.kg-grid { display: grid; gap: 10px; }
+.kg-grid.three { grid-template-columns: repeat(3, 92px); }
+.kg-grid.four { grid-template-columns: repeat(4, 80px); }
+.kg-pick { border: none; border-radius: 20px; background: #fff; color: #1f2a44; font-size: 48px; line-height: 1; padding: 0; height: 88px; min-width: 88px;
+  box-shadow: 0 5px 0 rgb(0 0 0 / 0.2); cursor: pointer; transition: transform 0.08s; }
+.kg-grid.four .kg-pick { height: 76px; min-width: 76px; font-size: 40px; }
+.kg-pick:active { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.2); }
+.kg-pick.wrong { animation: kg-shake 0.4s; background: #ffe3e3; }
+.kg-pick.right { background: #d8f8e1; box-shadow: 0 0 0 4px #2fbf71, 0 5px 0 rgb(0 0 0 / 0.2); }
+@keyframes kg-shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.kg-pattern { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; background: rgb(255 255 255 / 0.14); border-radius: 22px; padding: 12px 16px; }
+.kg-pattern-pic { font-size: 46px; line-height: 1.1; width: 58px; text-align: center; }
+.kg-pattern-pic.missing { border: 3px dashed rgb(255 255 255 / 0.7); border-radius: 14px; font-size: 34px; font-weight: 800; color: #fff; display: flex; align-items: center; justify-content: center; }
+.kg-pattern-pic.filled { border-style: solid; border-color: #2fbf71; font-size: 46px; }
+.kg-choices { display: flex; gap: 16px; justify-content: center; }
+.kg-choices .kg-pick { min-width: 100px; height: 100px; font-size: 56px; }
+.kg-pick.kg-number { font-size: 48px; font-weight: 800; }
+.kg .kg-pick { color: #1f2a44; -webkit-text-fill-color: #1f2a44; }
+.kg-count-field { position: relative; width: min(88vw, 520px); height: 240px; background: rgb(255 255 255 / 0.14); border-radius: 22px; }
+.kg-count-pic { position: absolute; font-size: 42px; line-height: 1; }
 .kg-shell-row.three .kg-shell-box { width: 28%; }
 
 /* Kid mode: Want to watch TV? */
@@ -1314,6 +1336,10 @@ img.km-chip-pic { width: 56px; height: 56px; border-radius: 12px; }
   .kg-shell-row { height: 24vw; max-height: 150px; }
   .kg-shell-box { height: 20vw; max-height: 124px; }
   .kg-shell-row.three { height: 27vw; max-height: 160px; }
+  .kg-quiz > * + * { margin-top: 16px; }
+  .kg-grid { grid-gap: 10px; }
+  .kg-pattern > * { margin: 4px; }
+  .kg-choices > * + * { margin-left: 16px; }
   .kg-shell-row.three .kg-shell-box { height: 22vw; max-height: 128px; }
   .km-themes button { height: 120px; }
 
