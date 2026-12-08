@@ -131,39 +131,13 @@ function Peekaboo({ muted, onScore, big, pack }) {
   );
 }
 
-// Open presents to find the hidden star, 3 times (they shuffle after each find).
-const SILLY = ['🙃', '🧦', '🐟', '🥦', '🦆', '🧸', '🍌'];
-function Presents({ muted, onScore, pack }) {
-  const silly = pack?.silly || SILLY;
-  const [round, setRound] = useState(() => ({ star: rand(6), silly: shuffle(silly), n: 0 }));
-  const [open, setOpen] = useState(() => new Set());
-  const found = useRef(0);
-  const tap = (i) => {
-    if (open.has(i) || open.has(round.star)) return;
-    setOpen((o) => new Set(o).add(i));
-    if (i !== round.star) { play('step', muted); return; }
-    play('ding', muted);
-    found.current += 1;
-    onScore(found.current);
-    if (found.current < 3) setTimeout(() => { setOpen(new Set()); setRound({ star: rand(6), silly: shuffle(silly), n: round.n + 1 }); }, 1000);
-  };
-  return (
-    <div className="kg-presents">
-      {Array.from({ length: 6 }, (_, i) => (
-        <button key={`${round.n}-${i}`} type="button" className={`kg-present ${open.has(i) ? 'open' : ''}`} onClick={() => tap(i)} aria-label="Present">
-          {open.has(i) ? (i === round.star ? '⭐' : round.silly[i]) : pack?.box || '🎁'}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// Big kids' version of Find the star: watch which box the star goes in, follow it while the boxes shuffle, then tap it.
-// Three rounds, each with more swaps. A wrong guess shows where it was and replays the round.
-function ShellGame({ muted, onScore, pack }) {
-  const BOXES = 4;
+// Watch which box the star goes in, follow it while the boxes shuffle, then tap it. Three rounds, each with more swaps.
+// A wrong guess shows where it was and replays the round. Big kids: 4 boxes and quick shuffles (4, 6, then 8 swaps).
+// Little kids: 3 boxes, a longer look, and slow swaps (none, then 1, then 2), so it's about watching, not luck.
+function ShellGame({ muted, onScore, pack, big = true }) {
+  const BOXES = big ? 4 : 3;
   const [round, setRound] = useState(0);
-  const [slots, setSlots] = useState([0, 1, 2, 3]); // slots[box] = position
+  const [slots, setSlots] = useState(() => Array.from({ length: BOXES }, (_, i) => i)); // slots[box] = position
   const [star] = useState(() => rand(BOXES));
   const [phase, setPhase] = useState('show'); // 'show' | 'shuffle' | 'pick' | 'right' | 'wrong'
   const [picked, setPicked] = useState(null);
@@ -175,9 +149,10 @@ function ShellGame({ muted, onScore, pack }) {
   useEffect(() => {
     setPhase('show');
     setPicked(null);
-    const swaps = 4 + round * 2;
-    const gap = 560 - round * 60;
-    later(() => setPhase('shuffle'), 1400);
+    const swaps = big ? 4 + round * 2 : round;
+    const gap = big ? 560 - round * 60 : 1000;
+    const look = big ? 1400 : 1900;
+    later(() => setPhase(swaps ? 'shuffle' : 'pick'), look);
     for (let k = 0; k < swaps; k++) {
       later(() => setSlots((sl) => {
         const a = Math.random() < 0.6 ? star : rand(BOXES); // most swaps move the star, so there's something to follow
@@ -186,9 +161,9 @@ function ShellGame({ muted, onScore, pack }) {
         const ia = next.indexOf(a); const ib = next.indexOf(b);
         [next[ia], next[ib]] = [next[ib], next[ia]];
         return next;
-      }), 1700 + k * gap);
+      }), look + 300 + k * gap);
     }
-    later(() => setPhase('pick'), 1700 + swaps * gap + 300);
+    if (swaps) later(() => setPhase('pick'), look + 300 + swaps * gap + 300);
   }, [round, try_]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const tap = (box) => {
@@ -209,11 +184,11 @@ function ShellGame({ muted, onScore, pack }) {
   return (
     <div className="kg-shell">
       <p className="kg-copy-tip">{phase === 'show' ? '👀 Watch the star…' : phase === 'shuffle' ? '🔀 Follow it!' : phase === 'pick' ? '👉 Where is it?' : phase === 'right' ? '🎉 Yes!' : '🙈 It was here! Try again'}</p>
-      <div className="kg-shell-row">
+      <div className={`kg-shell-row ${big ? '' : 'three'}`}>
         {Array.from({ length: BOXES }, (_, box) => (
-          <button key={box} type="button" className={`kg-shell-box ${open(box) ? 'open' : ''}`} style={{ left: `calc(${slots[box]} * 25% + 1.5%)` }}
+          <button key={box} type="button" className={`kg-shell-box ${open(box) ? 'open' : ''}`} style={{ left: `calc(${slots[box]} * ${100 / BOXES}% + ${big ? 1.5 : 2.5}%)` }}
             onClick={() => tap(box)} aria-label="Box">
-            {open(box) ? (box === star ? '⭐' : '💨') : pack?.box || '🎁'}
+            {open(box) ? (box === star ? '⭐' : !big && phase === 'show' ? '' : '💨') : pack?.box || '🎁'}
           </button>
         ))}
       </div>
@@ -314,7 +289,7 @@ const GAMES = [
   { id: 'balloons', icon: '🎈', little: { title: 'Pop the balloons!', goal: 10 }, big: { title: 'Pop the red balloons!', goal: 8 }, Game: Balloons },
   { id: 'snow', icon: '❄️', little: { title: 'Catch the snowflakes!', goal: 10 }, big: { title: 'Catch the stars!', goal: 12, icon: '🌟' }, Game: Snow },
   { id: 'peekaboo', icon: '🐰', little: { title: 'Tap the critters!', goal: 8 }, big: { title: 'Tap the critters!', goal: 10 }, Game: Peekaboo },
-  { id: 'presents', icon: '🎁', little: { title: 'Find the star!', goal: 3 }, big: { title: 'Follow the star!', goal: 3, Game: ShellGame }, Game: Presents },
+  { id: 'presents', icon: '🎁', little: { title: 'Watch the star!', goal: 3 }, big: { title: 'Follow the star!', goal: 3 }, Game: ShellGame },
   { id: 'memory', icon: '🐶', little: { title: 'Find the pairs!', goal: 4 }, big: { title: 'Find the pairs!', goal: 6 }, Game: Memory },
   { id: 'copy', icon: '🎵', little: { title: 'Copy me!', goal: 3 }, big: { title: 'Copy me — it grows!', goal: 3 }, Game: CopyMe },
 ];
