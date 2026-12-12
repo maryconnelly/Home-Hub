@@ -22,8 +22,8 @@ export function thanksgiving(year) {
 }
 
 // `when(year)` gives the first and last day ("YYYY-MM-DD", inclusive) the holiday look is on.
-// `games` changes the reward games: falling things to catch, critters that peek out, what's hiding in the boxes,
-// the box itself, the memory cards and the back of the cards.
+// `games` changes the reward games: falling things to catch, critters that peek out, the boxes the star hides in,
+// the memory cards and the back of the cards.
 export const HOLIDAYS = [
   {
     id: 'valentines', name: "Valentine's Day", emoji: '❤️',
@@ -34,7 +34,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['❤️', '💕', '❤️', '💖'], title: 'Catch the hearts!', icon: '💕' },
       critters: ['🐻', '🐰', '🐶', '🐱', '🐹', '🐼'],
-      box: '💝', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🧸'],
+      box: '💝',
       pairs: ['❤️', '💌', '🌹', '🧁', '🍫', '🌷', '🐻', '🦄'], back: '💗',
     },
   },
@@ -47,7 +47,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['🍀', '💰', '🍀', '🌈'], title: 'Catch the lucky clovers!', icon: '🍀' },
       critters: ['🐸', '🐰', '🦔', '🐞', '🐛', '🐢'],
-      box: '🎩', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🥔'],
+      box: '🎩',
       pairs: ['🍀', '🌈', '💰', '🎩', '🐸', '🥔', '🐞', '🌟'], back: '💚',
     },
   },
@@ -61,7 +61,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['🥚', '🌸', '🥚', '🌼'], title: 'Catch the eggs!', icon: '🥚' },
       critters: ['🐰', '🐣', '🐥', '🐑', '🐤', '🐿️'],
-      box: '🥚', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🥕'],
+      box: '🥚',
       pairs: ['🐰', '🐣', '🌷', '🧺', '🥕', '🌸', '🐑', '🦋'], back: '🥚',
     },
   },
@@ -74,7 +74,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['⭐', '🌟', '⭐', '✨'], title: 'Catch the stars!', icon: '🌟' },
       critters: ['🦅', '🐶', '🐿️', '🐻', '🐸', '🦝'],
-      box: '🧺', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🌽'],
+      box: '🧺',
       pairs: ['🍉', '🇺🇸', '🎆', '🌭', '🦅', '🍦', '🍔', '🗽'], back: '⭐',
     },
   },
@@ -87,7 +87,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['🍬', '🍭', '🍬', '🍫'], title: 'Catch the candy!', icon: '🍬' },
       critters: ['👻', '🎃', '🦇', '🐱', '🦉', '🕷️'],
-      box: '🎃', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🕸️'],
+      box: '🎃',
       pairs: ['🎃', '👻', '🦇', '🍬', '🍭', '🕷️', '🦉', '🌕'], back: '🕸️',
     },
   },
@@ -100,7 +100,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['🍂', '🍁', '🍂', '🍁'], title: 'Catch the leaves!', icon: '🍂' },
       critters: ['🦃', '🐿️', '🦔', '🐻', '🦉', '🦊'],
-      box: '🥧', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🌽'],
+      box: '🥧',
       pairs: ['🦃', '🥧', '🌽', '🍂', '🌻', '🥔', '🍎', '🎃'], back: '🍁',
     },
   },
@@ -113,7 +113,7 @@ export const HOLIDAYS = [
     games: {
       fall: { items: ['❄️', '⭐', '❄️', '🎁'], title: 'Catch the snowflakes!', icon: '❄️' },
       critters: ['🦌', '⛄', '🐧', '🧸', '🐻', '🦊'],
-      box: '🎁', silly: ['🧦', '🥦', '🦆', '🐟', '🍌', '🙃', '🍪'],
+      box: '🎁',
       pairs: ['🎄', '🎁', '⛄', '🦌', '🔔', '🍪', '🧦', '🎅'], back: '❄️',
     },
   },
